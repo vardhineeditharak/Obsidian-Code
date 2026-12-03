@@ -1,11 +1,16 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import {
   AlertCircle,
+  ArrowDownAZ,
   ArrowRight,
   Binary,
+  Check,
+  ClipboardPaste,
   Clock,
   Globe,
+  LayoutGrid,
   Link as LinkIcon,
+  List as ListIcon,
   Search,
   Sparkles,
   Terminal,
@@ -79,6 +84,31 @@ function extractInviteToken(rawToken: string): string {
   return rawToken.trim();
 }
 
+function formatUpdatedRelative(dateStr: string): string {
+  const ts = new Date(dateStr).getTime();
+  if (Number.isNaN(ts)) return 'Recently';
+  const diffMin = Math.floor((Date.now() - ts) / 60000);
+  if (diffMin < 1) return 'Just now';
+  if (diffMin < 60) return `${diffMin}m ago`;
+  const diffHrs = Math.floor(diffMin / 60);
+  if (diffHrs < 24) return `${diffHrs}h ago`;
+  const diffDays = Math.floor(diffHrs / 24);
+  if (diffDays < 7) return `${diffDays}d ago`;
+  return new Date(dateStr).toLocaleDateString();
+}
+
+type DashboardSort = 'recent' | 'name';
+type DashboardView = 'grid' | 'list';
+
+function readLayoutPreference<T extends string>(key: string, allowed: readonly T[], fallback: T): T {
+  if (typeof window === 'undefined') return fallback;
+  try {
+    const val = localStorage.getItem(key);
+    if (val && (allowed as readonly string[]).includes(val)) return val as T;
+  } catch {}
+  return fallback;
+}
+
 export interface DashboardProps {
   user: User;
   onOpenProject: (projectId: string) => void;
@@ -109,8 +139,29 @@ export function Dashboard({
     null
   );
   const [searchQuery, setSearchQuery] = useState('');
+  const [sortBy, setSortBy] = useState<DashboardSort>(() =>
+    readLayoutPreference('obsidian.layout.dashboardSort', ['recent', 'name'], 'recent')
+  );
+  const [viewMode, setViewMode] = useState<DashboardView>(() =>
+    readLayoutPreference('obsidian.layout.dashboardView', ['grid', 'list'], 'grid')
+  );
 
+  const searchInputRef = useRef<HTMLInputElement>(null);
   const lastAutoJoinedTokenRef = useRef<string | null>(null);
+
+  const updateSortBy = (next: DashboardSort) => {
+    setSortBy(next);
+    try {
+      localStorage.setItem('obsidian.layout.dashboardSort', next);
+    } catch {}
+  };
+
+  const updateViewMode = (next: DashboardView) => {
+    setViewMode(next);
+    try {
+      localStorage.setItem('obsidian.layout.dashboardView', next);
+    } catch {}
+  };
 
   const loadProjects = useCallback(async () => {
     setLoading(true);
@@ -127,6 +178,25 @@ export function Dashboard({
   useEffect(() => {
     loadProjects();
   }, [loadProjects]);
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== '/' || showCreateModal || showJoinModal || projectToDelete) return;
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)
+      ) {
+        return;
+      }
+      if (searchInputRef.current) {
+        e.preventDefault();
+        searchInputRef.current.focus();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [showCreateModal, showJoinModal, projectToDelete]);
 
   const executeJoin = useCallback(
     async (rawToken: string) => {
@@ -179,13 +249,21 @@ export function Dashboard({
 
   const filteredProjects = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    if (!q) return projects;
-    return projects.filter(
-      (p) =>
-        p.name.toLowerCase().includes(q) ||
-        (p.description || '').toLowerCase().includes(q)
-    );
-  }, [projects, searchQuery]);
+    const list = !q
+      ? [...projects]
+      : projects.filter(
+          (p) =>
+            p.name.toLowerCase().includes(q) ||
+            (p.description || '').toLowerCase().includes(q)
+        );
+    list.sort((a, b) => {
+      if (sortBy === 'name') {
+        return a.name.localeCompare(b.name);
+      }
+      return new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime();
+    });
+    return list;
+  }, [projects, searchQuery, sortBy]);
 
   const handleCreateProject = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -231,28 +309,52 @@ export function Dashboard({
     }
   };
 
+  const handlePasteInvite = async () => {
+    try {
+      if (!navigator.clipboard?.readText) {
+        notify.info('Clipboard unavailable', 'Paste the invitation token manually.');
+        return;
+      }
+      const clip = await navigator.clipboard.readText();
+      if (clip && clip.trim()) {
+        setInviteToken(clip.trim());
+        if (joinError) setJoinError(null);
+      } else {
+        notify.info('Clipboard is empty');
+      }
+    } catch {
+      notify.info('Clipboard access blocked', 'Press Ctrl+V to paste the invite link.');
+    }
+  };
+
   return (
-    <div className="h-full min-h-0 overflow-y-auto bg-parchment text-ink flex flex-col select-none transition-colors duration-150">
+    <div className="h-full min-h-0 overflow-y-auto bg-parchment bg-grid-surface text-ink flex flex-col select-none transition-colors duration-150">
       <nav className="h-14 apple-glass-header sticky top-0 z-20 border-b border-(--border-subtle) px-4 sm:px-6 flex items-center justify-between shrink-0">
         <div className="flex items-center gap-3 min-w-0">
-          <BrandMark className="w-8 h-8 text-ink shrink-0" />
-          <span className="font-brand text-xl font-semibold tracking-tight text-ink truncate">
+          <div className="w-8 h-8 rounded-lg bg-white/[0.04] border border-white/[0.08] flex items-center justify-center shrink-0">
+            <BrandMark className="w-5 h-5 text-ink" />
+          </div>
+          <span className="font-brand text-[18px] font-semibold tracking-tight text-ink truncate">
             Obsidian Code
           </span>
         </div>
 
         <div className="flex items-center gap-3 shrink-0">
-
-          <div className="flex items-center gap-2 pr-3 border-r border-white/10">
+          <div
+            className="flex items-center gap-2 pr-3 border-r border-white/10"
+            title={user.email}
+          >
             <img
               src={
                 user.avatar ||
                 `https://api.dicebear.com/7.x/identicon/svg?seed=${encodeURIComponent(user.name)}`
               }
               alt={user.name}
-              className="w-6 h-6 rounded-full border border-stone"
+              className="w-6.5 h-6.5 rounded-full border border-white/15 bg-linen object-cover"
             />
-            <span className="font-mono text-xs text-driftwood hidden sm:inline">{user.name}</span>
+            <span className="font-sans text-[12.5px] font-medium text-driftwood hidden sm:inline">
+              {user.name}
+            </span>
           </div>
 
           <button
@@ -260,17 +362,25 @@ export function Dashboard({
             onClick={onLogout}
             title="Sign out"
             aria-label="Sign out"
-            className="btn-ghost text-xs p-1.5 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber cursor-pointer"
+            className="btn-ghost text-xs px-2 py-1.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber cursor-pointer text-ash hover:text-ink"
           >
-            <LogOut size={15} className="text-ash hover:text-ink" />
+            <LogOut size={15} />
+            <span className="hidden sm:inline text-[12px]">Sign out</span>
           </button>
         </div>
       </nav>
 
-      <main className="flex-1 max-w-6xl w-full mx-auto px-6 sm:px-8 py-8 flex flex-col">
-        <div className="flex items-start justify-between mb-7 pb-5 border-b border-(--border-subtle) gap-4 flex-wrap">
+      <main className="flex-1 max-w-6xl w-full mx-auto px-5 sm:px-8 py-8 flex flex-col">
+        <div className="flex items-start justify-between mb-6 pb-5 border-b border-(--border-subtle) gap-4 flex-wrap">
           <div>
-            <div className="text-eyebrow mb-1.5">Workspaces</div>
+            <div className="text-eyebrow mb-1.5 flex items-center gap-2">
+              <span>Workspaces</span>
+              {!loading && projects.length > 0 && (
+                <span className="px-1.5 py-0.5 rounded-md bg-white/[0.05] border border-white/[0.08] text-[10px] font-mono tabular-nums text-driftwood">
+                  {projects.length}
+                </span>
+              )}
+            </div>
             <h1 className="headline-md text-ink">Your Projects</h1>
             <p className="text-sm text-driftwood mt-1">
               Open a workspace or create a new project.
@@ -301,50 +411,139 @@ export function Dashboard({
         {loading ? (
           <SkeletonGrid count={6} />
         ) : projects.length === 0 ? (
-          <div className="flex-1 flex flex-col items-center justify-center p-12 bg-bone border border-(--border-subtle) inset-glow rounded-2xl text-center">
-            <div className="w-11 h-11 rounded-xl bg-white/[0.05] border border-white/[0.08] inset-glow flex items-center justify-center text-ash mb-3.5">
+          <div className="flex-1 flex flex-col items-center justify-center p-12 glass-panel text-center relative overflow-hidden">
+            <div
+              className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-amber/40 to-transparent"
+              aria-hidden="true"
+            />
+            <div className="w-12 h-12 rounded-2xl bg-amber/10 border border-amber/25 inset-glow flex items-center justify-center text-amber mb-4">
               <Sparkles className="w-5 h-5" />
             </div>
             <h2 className="headline-sm text-ink mb-1.5">No Projects Found</h2>
             <p className="text-[13.5px] text-driftwood max-w-sm leading-relaxed mb-6">
               Create a project or join one with an invite link.
             </p>
-            <button
-              type="button"
-              onClick={() => setShowCreateModal(true)}
-              className="btn-primary text-[13px]"
-            >
-              Create Your First Project
-            </button>
+            <div className="flex flex-wrap items-center justify-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => setShowJoinModal(true)}
+                className="btn-secondary text-[13px]"
+              >
+                <LinkIcon className="w-3.5 h-3.5" />
+                <span>Join with invite</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowCreateModal(true)}
+                className="btn-primary text-[13px]"
+              >
+                <Plus size={14} />
+                <span>Create Your First Project</span>
+              </button>
+            </div>
           </div>
         ) : (
           <>
             {projects.length > 1 ? (
-              <div className="mb-5 flex items-center justify-between gap-3">
-                <div className="relative w-full max-w-xs">
-                  <Search className="w-3.5 h-3.5 text-ash absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                  <input
-                    type="text"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Filter projects..."
-                    aria-label="Filter projects"
-                    className="input-atelier w-full h-9 pl-9 pr-8 text-[13px] font-sans"
-                  />
-                  {searchQuery ? (
+              <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5 flex-1 min-w-[220px]">
+                  <div className="relative w-full max-w-xs">
+                    <Search className="w-3.5 h-3.5 text-ash absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      ref={searchInputRef}
+                      type="text"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder="Filter projects..."
+                      aria-label="Filter projects"
+                      className="input-atelier w-full h-9 pl-9 pr-10 text-[13px] font-sans"
+                    />
+                    {searchQuery ? (
+                      <button
+                        type="button"
+                        onClick={() => setSearchQuery('')}
+                        aria-label="Clear project filter"
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-ash hover:text-ink cursor-pointer p-0.5 rounded"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    ) : (
+                      <kbd
+                        aria-hidden="true"
+                        className="kbd-cap absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none hidden sm:inline-flex"
+                      >
+                        /
+                      </kbd>
+                    )}
+                  </div>
+                  <span className="text-[12px] font-medium font-sans tabular-nums text-ash shrink-0">
+                    {filteredProjects.length} of {projects.length}
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  <div
+                    role="group"
+                    aria-label="Sort projects"
+                    className="flex items-center apple-segmented p-0.5 rounded-[8px] h-8"
+                  >
                     <button
                       type="button"
-                      onClick={() => setSearchQuery('')}
-                      aria-label="Clear project filter"
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-ash hover:text-ink cursor-pointer p-0.5 rounded"
+                      onClick={() => updateSortBy('recent')}
+                      aria-pressed={sortBy === 'recent'}
+                      title="Sort by recently updated"
+                      className={`px-2.5 h-full rounded-[6px] text-[11.5px] font-medium flex items-center gap-1 transition cursor-pointer ${
+                        sortBy === 'recent' ? 'apple-segment-active text-ink' : 'text-ash hover:text-ink'
+                      }`}
                     >
-                      <X className="w-3.5 h-3.5" />
+                      <Clock className="w-3 h-3" />
+                      <span>Recent</span>
                     </button>
-                  ) : null}
+                    <button
+                      type="button"
+                      onClick={() => updateSortBy('name')}
+                      aria-pressed={sortBy === 'name'}
+                      title="Sort alphabetically"
+                      className={`px-2.5 h-full rounded-[6px] text-[11.5px] font-medium flex items-center gap-1 transition cursor-pointer ${
+                        sortBy === 'name' ? 'apple-segment-active text-ink' : 'text-ash hover:text-ink'
+                      }`}
+                    >
+                      <ArrowDownAZ className="w-3 h-3" />
+                      <span>Name</span>
+                    </button>
+                  </div>
+
+                  <div
+                    role="group"
+                    aria-label="Project layout view"
+                    className="flex items-center apple-segmented p-0.5 rounded-[8px] h-8"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => updateViewMode('grid')}
+                      aria-label="Grid view"
+                      aria-pressed={viewMode === 'grid'}
+                      title="Grid view"
+                      className={`w-7 h-full rounded-[6px] flex items-center justify-center transition cursor-pointer ${
+                        viewMode === 'grid' ? 'apple-segment-active text-ink' : 'text-ash hover:text-ink'
+                      }`}
+                    >
+                      <LayoutGrid className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => updateViewMode('list')}
+                      aria-label="List view"
+                      aria-pressed={viewMode === 'list'}
+                      title="List view"
+                      className={`w-7 h-full rounded-[6px] flex items-center justify-center transition cursor-pointer ${
+                        viewMode === 'list' ? 'apple-segment-active text-ink' : 'text-ash hover:text-ink'
+                      }`}
+                    >
+                      <ListIcon className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                 </div>
-                <span className="text-[12px] font-medium font-sans tabular-nums text-ash shrink-0">
-                  {filteredProjects.length} of {projects.length}
-                </span>
               </div>
             ) : null}
 
@@ -361,69 +560,154 @@ export function Dashboard({
                   Clear Filter
                 </button>
               </div>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {filteredProjects.map((project) => (
-                  <div
-                    key={project._id}
-                    className="relative bg-bone rounded-xl border border-(--border-subtle) inset-glow hover:border-white/20 hover:bg-linen/50 hover:-translate-y-0.5 hover:shadow-[0_14px_30px_-12px_rgba(0,0,0,0.55)] transition-all duration-150 group"
-                  >
-                    <button
-                      type="button"
-                      onClick={() => onOpenProject(project._id)}
-                      aria-label={`Open project ${project.name}`}
-                      className="w-full h-full p-5 text-left flex flex-col justify-between cursor-pointer rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-amber"
+            ) : viewMode === 'list' ? (
+              <div className="flex flex-col gap-2">
+                {filteredProjects.map((project) => {
+                  const isOwned = project.ownerId === user._id;
+                  return (
+                    <div
+                      key={project._id}
+                      className="relative bg-bone rounded-xl border border-(--border-subtle) inset-glow hover:border-amber/40 hover:bg-linen/50 transition-all duration-150 group flex items-center"
                     >
-                      <div>
-                        <div className="flex items-start justify-between mb-3.5 pr-8">
-                          <div className="flex items-center gap-3 min-w-0">
-                            <div className="w-9 h-9 rounded-[9px] bg-white/[0.045] border border-white/[0.08] inset-glow flex items-center justify-center text-ash group-hover:text-ink transition shrink-0">
-                              <FolderOpen size={15} />
-                            </div>
-                            <div className="min-w-0">
-                              <h3 className="text-[14.5px] font-semibold tracking-[-0.015em] text-ink truncate transition">
+                      <button
+                        type="button"
+                        onClick={() => onOpenProject(project._id)}
+                        aria-label={`Open project ${project.name}`}
+                        className="flex-1 min-w-0 px-4 py-3 text-left flex items-center justify-between gap-4 cursor-pointer rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-amber"
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className="w-8 h-8 rounded-lg bg-white/[0.045] border border-white/[0.08] flex items-center justify-center text-ash group-hover:text-amber transition shrink-0">
+                            <FolderOpen size={15} />
+                          </div>
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2 min-w-0">
+                              <h3 className="text-[14px] font-semibold tracking-[-0.015em] text-ink truncate">
                                 {project.name}
                               </h3>
-                              <span className="font-sans text-[11.5px] tabular-nums text-ash flex items-center gap-1 mt-0.5">
-                                <Clock className="w-3 h-3 text-ash/80" />
-                                {new Date(project.updatedAt).toLocaleDateString()}
+                              <span
+                                className={`text-[10px] font-sans font-medium uppercase tracking-[0.04em] px-2 py-0.5 rounded-full shrink-0 ${
+                                  isOwned ? 'badge-role-owner' : 'tag-badge'
+                                }`}
+                              >
+                                {isOwned ? 'Owner' : 'Shared'}
                               </span>
                             </div>
+                            <p className="text-[12px] text-ash truncate mt-0.5">
+                              {project.description || 'No description'}
+                            </p>
                           </div>
                         </div>
 
-                        {project.description ? (
-                          <p className="text-[13px] text-driftwood leading-relaxed line-clamp-2 mb-4">
-                            {project.description}
-                          </p>
-                        ) : null}
-                      </div>
+                        <div className="flex items-center gap-4 shrink-0 pr-8">
+                          <span className="font-sans text-[11.5px] tabular-nums text-ash hidden sm:flex items-center gap-1">
+                            <Clock className="w-3 h-3 text-ash/80" />
+                            {formatUpdatedRelative(project.updatedAt)}
+                          </span>
+                          <span className="text-ink group-hover:text-amber transition flex items-center gap-1 font-medium text-[12px]">
+                            Open <ArrowRight className="w-3 h-3" />
+                          </span>
+                        </div>
+                      </button>
 
-                      <div className="flex items-center justify-between pt-3.5 border-t border-(--border-subtle) text-[11.5px] font-sans text-ash w-full">
-                        <span className="flex items-center gap-1.5">
-                          <Users size={12} className="text-ash" />
-                          Collaborative Workspace
-                        </span>
-                        <span className="text-ink group-hover:text-amber transition flex items-center gap-1 font-medium text-[12px]">
-                          Open <ArrowRight className="w-3 h-3" />
-                        </span>
-                      </div>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setProjectToDelete({ id: project._id, name: project.name });
-                      }}
-                      title={`Delete ${project.name}`}
-                      aria-label={`Delete project ${project.name}`}
-                      className="absolute top-4 right-4 opacity-70 sm:opacity-0 sm:group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 p-1.5 rounded-lg text-ash hover:text-crimson hover:bg-white/[0.06] focus:outline-none focus-visible:ring-2 focus-visible:ring-crimson transition cursor-pointer"
+                      {isOwned && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setProjectToDelete({ id: project._id, name: project.name });
+                          }}
+                          title={`Delete ${project.name}`}
+                          aria-label={`Delete project ${project.name}`}
+                          className="absolute right-3 p-1.5 rounded-lg text-ash hover:text-crimson hover:bg-white/[0.06] focus:outline-none focus-visible:ring-2 focus-visible:ring-crimson transition cursor-pointer"
+                        >
+                          <Trash size={14} />
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {filteredProjects.map((project) => {
+                  const isOwned = project.ownerId === user._id;
+                  return (
+                    <div
+                      key={project._id}
+                      className="relative bg-bone rounded-xl border border-(--border-subtle) inset-glow hover:border-amber/40 hover:bg-linen/50 hover:-translate-y-0.5 hover:shadow-[0_14px_30px_-12px_rgba(0,0,0,0.55)] transition-all duration-150 group overflow-hidden"
                     >
-                      <Trash size={14} />
-                    </button>
-                  </div>
-                ))}
+                      <div
+                        className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-amber/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity"
+                        aria-hidden="true"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => onOpenProject(project._id)}
+                        aria-label={`Open project ${project.name}`}
+                        className="w-full h-full p-5 text-left flex flex-col justify-between cursor-pointer rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-amber"
+                      >
+                        <div>
+                          <div className="flex items-start justify-between mb-3.5 pr-8">
+                            <div className="flex items-center gap-3 min-w-0">
+                              <div className="w-9 h-9 rounded-[9px] bg-white/[0.045] border border-white/[0.08] inset-glow flex items-center justify-center text-ash group-hover:text-amber transition shrink-0">
+                                <FolderOpen size={15} />
+                              </div>
+                              <div className="min-w-0">
+                                <h3 className="text-[14.5px] font-semibold tracking-[-0.015em] text-ink truncate transition">
+                                  {project.name}
+                                </h3>
+                                <span
+                                  className="font-sans text-[11.5px] tabular-nums text-ash flex items-center gap-1 mt-0.5"
+                                  title={new Date(project.updatedAt).toLocaleString()}
+                                >
+                                  <Clock className="w-3 h-3 text-ash/80" />
+                                  {formatUpdatedRelative(project.updatedAt)}
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+
+                          <p
+                            className={`text-[13px] leading-relaxed line-clamp-2 mb-4 min-h-[2.4rem] ${
+                              project.description ? 'text-driftwood' : 'text-mist'
+                            }`}
+                          >
+                            {project.description || 'No project description.'}
+                          </p>
+                        </div>
+
+                        <div className="flex items-center justify-between pt-3.5 border-t border-(--border-subtle) text-[11.5px] font-sans text-ash w-full">
+                          <span
+                            className={`inline-flex items-center gap-1 text-[10.5px] font-medium uppercase tracking-[0.04em] px-2 py-0.5 rounded-full ${
+                              isOwned ? 'badge-role-owner' : 'tag-badge'
+                            }`}
+                          >
+                            <Users size={11} />
+                            {isOwned ? 'Owner' : 'Shared'}
+                          </span>
+                          <span className="text-ink group-hover:text-amber transition flex items-center gap-1 font-medium text-[12px]">
+                            Open <ArrowRight className="w-3 h-3" />
+                          </span>
+                        </div>
+                      </button>
+
+                      {isOwned && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setProjectToDelete({ id: project._id, name: project.name });
+                          }}
+                          title={`Delete ${project.name}`}
+                          aria-label={`Delete project ${project.name}`}
+                          className="absolute top-4 right-4 opacity-70 sm:opacity-0 sm:group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 p-1.5 rounded-lg text-ash hover:text-crimson hover:bg-white/[0.06] focus:outline-none focus-visible:ring-2 focus-visible:ring-crimson transition cursor-pointer"
+                        >
+                          <Trash size={14} />
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             )}
           </>
@@ -490,12 +774,17 @@ export function Dashboard({
                       type="button"
                       aria-pressed={isSelected}
                       onClick={() => setSelectedTemplate(tpl.id)}
-                      className={`p-3 rounded-[10px] border cursor-pointer transition text-left inset-glow focus:outline-none focus-visible:ring-2 focus-visible:ring-amber ${
+                      className={`relative p-3 rounded-[10px] border cursor-pointer transition text-left inset-glow focus:outline-none focus-visible:ring-2 focus-visible:ring-amber ${
                         isSelected
                           ? 'border-amber/80 bg-linen text-ink shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]'
                           : 'border-white/[0.08] bg-white/[0.025] text-driftwood hover:bg-white/[0.05]'
                       }`}
                     >
+                      {isSelected && (
+                        <span className="absolute top-2 right-2 w-4 h-4 rounded-full bg-amber/20 text-amber flex items-center justify-center">
+                          <Check className="w-2.5 h-2.5" />
+                        </span>
+                      )}
                       {tpl.renderIcon(isSelected)}
                       <p className="text-[12.5px] font-medium text-ink">{tpl.label}</p>
                       <p className="font-sans text-[11px] text-ash mt-0.5">{tpl.sub}</p>
@@ -554,18 +843,30 @@ export function Dashboard({
               >
                 Invitation Link or Token
               </label>
-              <input
-                id="join-token-input"
-                type="text"
-                required
-                placeholder="Paste token or link (e.g. 5a9b...)"
-                value={inviteToken}
-                onChange={(e) => {
-                  setInviteToken(e.target.value);
-                  if (joinError) setJoinError(null);
-                }}
-                className="input-atelier w-full font-mono text-[12.5px]"
-              />
+              <div className="flex items-center gap-2">
+                <input
+                  id="join-token-input"
+                  type="text"
+                  required
+                  placeholder="Paste token or link (e.g. 5a9b...)"
+                  value={inviteToken}
+                  onChange={(e) => {
+                    setInviteToken(e.target.value);
+                    if (joinError) setJoinError(null);
+                  }}
+                  className="input-atelier flex-1 min-w-0 font-mono text-[12.5px]"
+                />
+                <button
+                  type="button"
+                  onClick={handlePasteInvite}
+                  title="Paste from clipboard"
+                  aria-label="Paste invite from clipboard"
+                  className="btn-secondary min-h-0 h-9 px-2.5 text-[12px] shrink-0"
+                >
+                  <ClipboardPaste className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Paste</span>
+                </button>
+              </div>
             </div>
 
             <div className="flex items-center justify-end gap-2.5 pt-3.5 border-t border-(--border-subtle)">

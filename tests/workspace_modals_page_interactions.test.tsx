@@ -321,11 +321,21 @@ describe('Workspace Modals & Full WorkspacePage Feature/Button Interactions', ()
           userRole="owner"
           onRestoreContent={vi.fn()}
           onRestoreVersion={onRestoreVersion}
+          onCreateCheckpoint={vi.fn()}
         />
       );
 
       await screen.findByText('Initial Release');
       expect(screen.getByTestId('mock-diff-editor').textContent).toContain('ORIG:console.log("v2");');
+
+      // Toggle diff layout between Side by Side and Inline
+      const diffToggle = screen.getByRole('button', { name: 'Switch to inline diff' });
+      fireEvent.click(diffToggle);
+      expect(diffToggle.getAttribute('aria-pressed')).toBe('false');
+      expect(screen.getByRole('button', { name: 'Switch to side-by-side diff' })).toBeTruthy();
+
+      // Save new checkpoint button exists for non-viewers
+      expect(screen.getByRole('button', { name: 'Save new checkpoint' })).toBeTruthy();
 
       // Select v-1 checkpoint
       fireEvent.click(screen.getByRole('button', { name: /Initial Release/ }));
@@ -439,6 +449,37 @@ describe('Workspace Modals & Full WorkspacePage Feature/Button Interactions', ()
         expect(onClose).toHaveBeenCalledTimes(1);
       });
     });
+
+    it('disables batch replacement for viewers and supports Collapse/Expand All file groups', async () => {
+      const contents = new Map<string, string>([
+        ['f-1', 'const target = 1;'],
+        ['f-2', 'export const target = 2;'],
+      ]);
+      render(
+        <SearchReplaceModal
+          isOpen={true}
+          onClose={vi.fn()}
+          files={files}
+          getFileContent={async (id) => contents.get(id) ?? ''}
+          onSelectResult={vi.fn()}
+          onBatchReplace={vi.fn()}
+          userRole="viewer"
+        />
+      );
+
+      const replaceInput = screen.getByLabelText('Replace with') as HTMLInputElement;
+      expect(replaceInput.disabled).toBe(true);
+
+      fireEvent.change(screen.getByLabelText('Search across files'), { target: { value: 'target' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Find' }));
+      await screen.findByText('Replace All (2)');
+
+      const replaceAllBtn = screen.getByRole('button', { name: 'Replace All (2)' }) as HTMLButtonElement;
+      expect(replaceAllBtn.disabled).toBe(true);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Collapse All' }));
+      expect(screen.getByRole('button', { name: 'Expand All' })).toBeTruthy();
+    });
   });
 
   describe('WorkspacePage Full Integration: Shortcuts, Quick Open, Checkpoint Dialog, Run & Export', () => {
@@ -490,6 +531,14 @@ describe('Workspace Modals & Full WorkspacePage Feature/Button Interactions', ()
       fireEvent.click(screen.getByRole('button', { name: 'Export Workspace as ZIP' }));
       expect(mockExportZip).toHaveBeenCalledTimes(1);
 
+      // Header Quick Open button opens Quick Open, ArrowDown + Enter selects helper.js
+      fireEvent.click(screen.getByRole('button', { name: 'Quick Open File (Ctrl+P)' }));
+      const quickOpenByBtn = await screen.findByRole('dialog');
+      const quickInputByBtn = within(quickOpenByBtn).getByLabelText('Filter files by name');
+      fireEvent.keyDown(quickInputByBtn, { key: 'ArrowDown' });
+      fireEvent.keyDown(quickInputByBtn, { key: 'Enter' });
+      expect(screen.queryByLabelText('Filter files by name')).toBeNull();
+
       // Ctrl+P Quick Open filters by path and selects helper.js inside the Quick Open dialog
       fireEvent.keyDown(window, { key: 'p', ctrlKey: true });
       const quickOpenDialog = await screen.findByRole('dialog');
@@ -498,8 +547,8 @@ describe('Workspace Modals & Full WorkspacePage Feature/Button Interactions', ()
       fireEvent.click(within(quickOpenDialog).getByRole('button', { name: /helper\.js/i }));
       expect(screen.queryByLabelText('Filter files by name')).toBeNull();
 
-      // Ctrl+S opens Named Checkpoint dialog and submits checkpoint
-      fireEvent.keyDown(window, { key: 's', ctrlKey: true });
+      // Header Save Checkpoint button opens Named Checkpoint dialog, and submits checkpoint
+      fireEvent.click(screen.getByRole('button', { name: 'Save Checkpoint (Ctrl+S)' }));
       await screen.findByText('Create Named Checkpoint');
       fireEvent.change(screen.getByLabelText(/Checkpoint Name/), { target: { value: 'Checkpoint Alpha' } });
       fireEvent.click(screen.getByRole('button', { name: 'Save Checkpoint' }));

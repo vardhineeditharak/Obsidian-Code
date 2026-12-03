@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { RotateCw, RotateCcw, PanelLeft } from 'lucide-react';
+import { RotateCw, RotateCcw, PanelLeft, BookmarkPlus, Command } from 'lucide-react';
 import { Project, ProjectRole, TransportMode, CollaboratorPresence, User, SaveState } from '../../lib/types';
 import { BrandMark } from '../ui/BrandMark';
 import {
@@ -44,6 +44,8 @@ export interface HeaderProps {
   onBackToDashboard: () => void;
   showSidebar?: boolean;
   onToggleSidebar?: () => void;
+  onOpenQuickOpen?: () => void;
+  onCreateCheckpoint?: () => void;
 }
 
 // WebRTC P2P is disabled for RBAC-protected documents; only server-backed modes are offered.
@@ -74,6 +76,8 @@ export const Header: React.FC<HeaderProps> = ({
   onBackToDashboard,
   showSidebar = true,
   onToggleSidebar,
+  onOpenQuickOpen,
+  onCreateCheckpoint,
 }) => {
   const [isEditingName, setIsEditingName] = useState(false);
   const [projectName, setProjectName] = useState(project.name || '');
@@ -153,9 +157,19 @@ export const Header: React.FC<HeaderProps> = ({
 
   const visibleCollaborators = collaborators.slice(0, 4);
   const overflowCollaborators = Math.max(0, collaborators.length - visibleCollaborators.length);
+  const roleBadgeClass =
+    userRole === 'owner'
+      ? 'badge-role-owner'
+      : userRole === 'editor'
+      ? 'badge-role-editor'
+      : 'badge-role-viewer';
 
   return (
-    <header className="h-12 apple-glass-header border-b border-(--border-subtle) px-3 flex items-center justify-between select-none z-40 transition-colors duration-150 gap-2">
+    <header className="h-12 apple-glass-header border-b border-(--border-subtle) px-3 flex items-center justify-between select-none z-40 transition-colors duration-150 gap-2 relative">
+      <div
+        className="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-white/[0.06] to-transparent pointer-events-none"
+        aria-hidden="true"
+      />
       {/* Left: Explorer Toggle, Brand, Project Name, Role Badge & Save-State Pill */}
       <div className="flex items-center gap-2 min-w-0 shrink">
         {onToggleSidebar && (
@@ -227,7 +241,9 @@ export const Header: React.FC<HeaderProps> = ({
               </span>
             )}
 
-            <span className="tag-badge hidden sm:inline-flex font-sans text-[10.5px] font-medium uppercase tracking-[0.04em] shrink-0">
+            <span
+              className={`hidden sm:inline-flex items-center rounded-full px-2 py-0.5 font-sans text-[10.5px] font-medium uppercase tracking-[0.04em] shrink-0 ${roleBadgeClass}`}
+            >
               {roleLabel}
             </span>
           </div>
@@ -261,7 +277,7 @@ export const Header: React.FC<HeaderProps> = ({
         </div>
       </div>
 
-      {/* Center: Run, Search, History, Export */}
+      {/* Center: Run, Quick Open, Search, Checkpoint, History, Export */}
       <div className="flex items-center gap-0.5 apple-segmented p-0.5 rounded-[9px] shrink-0">
         <button
           type="button"
@@ -281,6 +297,18 @@ export const Header: React.FC<HeaderProps> = ({
 
         <div className="h-3.5 w-px bg-white/10 mx-0.5" aria-hidden="true" />
 
+        {onOpenQuickOpen && (
+          <button
+            type="button"
+            onClick={onOpenQuickOpen}
+            title="Quick Open File (Ctrl+P)"
+            aria-label="Quick Open File (Ctrl+P)"
+            className="btn-ghost w-7 h-[26px] justify-center rounded-[6.5px] text-ash hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber"
+          >
+            <Command size={13.5} />
+          </button>
+        )}
+
         <button
           type="button"
           onClick={onOpenSearch}
@@ -290,6 +318,23 @@ export const Header: React.FC<HeaderProps> = ({
         >
           <Search size={14} />
         </button>
+
+        {onCreateCheckpoint && (
+          <button
+            type="button"
+            onClick={onCreateCheckpoint}
+            disabled={userRole === 'viewer'}
+            title={
+              userRole === 'viewer'
+                ? 'Viewers cannot create checkpoints'
+                : 'Save Checkpoint (Ctrl+S)'
+            }
+            aria-label="Save Checkpoint (Ctrl+S)"
+            className="btn-ghost w-7 h-[26px] justify-center rounded-[6.5px] text-ash hover:text-ink disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber"
+          >
+            <BookmarkPlus size={14} />
+          </button>
+        )}
 
         <button
           type="button"
@@ -393,17 +438,23 @@ export const Header: React.FC<HeaderProps> = ({
                   key={mode}
                   type="button"
                   role="menuitemradio"
+                  aria-label={mode}
                   aria-checked={transportMode === mode}
                   onClick={() => {
                     onTransportChange(mode);
                     setShowTransportMenu(false);
                   }}
-                  className={`w-full text-left px-2.5 py-1.5 rounded-[7px] flex items-center justify-between hover:bg-white/[0.08] transition cursor-pointer ${
-                    transportMode === mode ? 'text-ink font-medium' : 'text-driftwood'
+                  className={`w-full text-left px-2.5 py-2 rounded-[7px] flex items-center justify-between gap-2 hover:bg-white/[0.08] transition cursor-pointer ${
+                    transportMode === mode ? 'text-ink font-medium bg-white/[0.04]' : 'text-driftwood'
                   }`}
                 >
-                  <span className="font-sans text-[12.5px]">{mode}</span>
-                  {transportMode === mode && <Check size={13} className="text-amber" />}
+                  <div>
+                    <span className="font-sans text-[12.5px] block">{mode}</span>
+                    <span className="font-sans text-[10.5px] text-ash block">
+                      {mode === 'Hybrid' ? 'WebSocket + IndexedDB cache' : 'Direct WebSocket relay'}
+                    </span>
+                  </div>
+                  {transportMode === mode && <Check size={13} className="text-amber shrink-0" />}
                 </button>
               ))}
             </div>

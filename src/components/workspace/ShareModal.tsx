@@ -221,11 +221,17 @@ export const ShareModal: React.FC<ShareModalProps> = ({
               </button>
             )}
           </div>
-          {isRoleChanged && (
+          {isRoleChanged ? (
             <p className="text-[11.5px] font-sans text-amber">
               Permission changed to {selectedRole}. Click Regenerate Link to update the invite.
             </p>
-          )}
+          ) : isOwner ? (
+            <p className="text-[11.5px] font-sans text-ash">
+              {selectedRole === 'editor'
+                ? 'Editors can modify files, run code, and create checkpoints.'
+                : 'Viewers can browse files and follow cursors in read-only mode.'}
+            </p>
+          ) : null}
           {!isOwner && (
             <p className="text-[12px] text-amber">
               Only the owner can create invite links.
@@ -305,7 +311,15 @@ export const ShareModal: React.FC<ShareModalProps> = ({
                       </>
                     ) : (
                       <div className="flex items-center gap-2">
-                        <span className="tag-badge text-[11px] font-sans px-2.5 py-0.5">
+                        <span
+                          className={`tag-badge text-[11px] font-sans px-2.5 py-0.5 ${
+                            member.role === 'owner'
+                              ? 'badge-role-owner'
+                              : member.role === 'editor'
+                              ? 'badge-role-editor'
+                              : 'badge-role-viewer'
+                          }`}
+                        >
                           {member.role.charAt(0).toUpperCase() + member.role.slice(1)}
                         </span>
                         {isSelf && member.role !== 'owner' && (

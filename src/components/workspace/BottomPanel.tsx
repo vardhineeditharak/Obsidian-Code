@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { RefreshCw, AlertCircle, AlertTriangle } from 'lucide-react';
+import { RefreshCw, AlertCircle, AlertTriangle, Copy, Check, Monitor, Smartphone, Play } from 'lucide-react';
 import { Trash, ChevronUp, ChevronDown } from '../ui/AnimatedIcon';
 import { BottomTab, DiagnosticsItem, ExecutionResult } from '../../lib/types';
 import { useResizable } from '../../lib/useResizable';
@@ -26,6 +26,8 @@ export interface BottomPanelProps {
   onRunTerminalCommand: (command: string) => Promise<ExecutionResult | null> | void;
   activeLanguage?: string;
   activeFileName?: string;
+  onRunCode?: () => void;
+  canRunCode?: boolean;
 }
 
 const KNOWN_TERMINAL_LANGS = new Set([
@@ -62,6 +64,8 @@ export const BottomPanel: React.FC<BottomPanelProps> = ({
   onRefreshPreview,
   onRunTerminalCommand,
   activeLanguage = 'javascript',
+  onRunCode,
+  canRunCode = true,
 }) => {
   const [termInput, setTermInput] = useState('');
   const [terminalLog, setTerminalLog] = useState<TerminalLine[]>([
@@ -69,6 +73,10 @@ export const BottomPanel: React.FC<BottomPanelProps> = ({
   ]);
   const [history, setHistory] = useState<string[]>([]);
   const [historyIndex, setHistoryIndex] = useState<number>(-1);
+  const [copiedOutput, setCopiedOutput] = useState(false);
+  const [copiedTerminal, setCopiedTerminal] = useState(false);
+  const [problemFilter, setProblemFilter] = useState<'all' | 'error' | 'warning'>('all');
+  const [previewViewport, setPreviewViewport] = useState<'desktop' | 'mobile'>('desktop');
 
   const terminalEndRef = useRef<HTMLDivElement>(null);
   const termInputRef = useRef<HTMLInputElement>(null);
@@ -123,9 +131,8 @@ export const BottomPanel: React.FC<BottomPanelProps> = ({
 
   const promptLanguage = activeLanguage === 'javascript' ? 'node' : activeLanguage || 'shell';
 
-  const handleTermSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const raw = termInput.trim();
+  const executeTerminalCommand = async (rawCommand: string) => {
+    const raw = rawCommand.trim();
     if (!raw) return;
 
     setHistory((prev) => [...prev, raw]);
@@ -232,6 +239,45 @@ export const BottomPanel: React.FC<BottomPanelProps> = ({
     setTerminalLog((prev) => [...prev, ...newLines]);
   };
 
+  const handleTermSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await executeTerminalCommand(termInput);
+  };
+
+  const handleCopyOutput = async () => {
+    if (!executionResult) return;
+    const text = [
+      ...executionResult.stdout,
+      ...executionResult.stderr,
+      executionResult.error ? `Error: ${executionResult.error}` : '',
+    ]
+      .filter(Boolean)
+      .join('\n');
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+        setCopiedOutput(true);
+        setTimeout(() => setCopiedOutput(false), 1800);
+      }
+    } catch {}
+  };
+
+  const handleCopyTerminal = async () => {
+    const text = terminalLog.map((line) => line.text).join('\n');
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+        setCopiedTerminal(true);
+        setTimeout(() => setCopiedTerminal(false), 1800);
+      }
+    } catch {}
+  };
+
+  const visibleDiagnostics =
+    problemFilter === 'all'
+      ? diagnostics
+      : diagnostics.filter((d) => d.severity === problemFilter);
+
   return (
     <div
       style={isOpen ? { height: `${size}px` } : { height: '32px' }}
@@ -283,39 +329,97 @@ export const BottomPanel: React.FC<BottomPanelProps> = ({
         {/* Panel Actions & Collapse/Expand */}
         <div className="flex items-center gap-1">
           {activeTab === 'OUTPUT' && (
-            <button
-              type="button"
-              onClick={onClearOutput}
-              title="Clear Output"
-              aria-label="Clear Output"
-              className="w-6 h-6 flex items-center justify-center rounded-md text-ash hover:text-ink hover:bg-white/[0.08] focus:outline-none focus-visible:ring-2 focus-visible:ring-amber transition cursor-pointer"
-            >
-              <Trash size={13} />
-            </button>
+            <>
+              {executionResult && (
+                <button
+                  type="button"
+                  onClick={handleCopyOutput}
+                  title="Copy Output"
+                  aria-label="Copy Output"
+                  className="w-6 h-6 flex items-center justify-center rounded-md text-ash hover:text-ink hover:bg-white/[0.08] focus:outline-none focus-visible:ring-2 focus-visible:ring-amber transition cursor-pointer"
+                >
+                  {copiedOutput ? <Check className="w-3.5 h-3.5 text-verdant" /> : <Copy className="w-3.5 h-3.5" />}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={onClearOutput}
+                title="Clear Output"
+                aria-label="Clear Output"
+                className="w-6 h-6 flex items-center justify-center rounded-md text-ash hover:text-ink hover:bg-white/[0.08] focus:outline-none focus-visible:ring-2 focus-visible:ring-amber transition cursor-pointer"
+              >
+                <Trash size={13} />
+              </button>
+            </>
           )}
 
           {activeTab === 'TERMINAL' && (
-            <button
-              type="button"
-              onClick={() => setTerminalLog([])}
-              title="Clear Terminal Console"
-              aria-label="Clear Terminal Console"
-              className="w-6 h-6 flex items-center justify-center rounded-md text-ash hover:text-ink hover:bg-white/[0.08] focus:outline-none focus-visible:ring-2 focus-visible:ring-amber transition cursor-pointer"
-            >
-              <Trash size={13} />
-            </button>
+            <>
+              {terminalLog.length > 0 && (
+                <button
+                  type="button"
+                  onClick={handleCopyTerminal}
+                  title="Copy Terminal Log"
+                  aria-label="Copy Terminal Log"
+                  className="w-6 h-6 flex items-center justify-center rounded-md text-ash hover:text-ink hover:bg-white/[0.08] focus:outline-none focus-visible:ring-2 focus-visible:ring-amber transition cursor-pointer"
+                >
+                  {copiedTerminal ? <Check className="w-3.5 h-3.5 text-verdant" /> : <Copy className="w-3.5 h-3.5" />}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setTerminalLog([])}
+                title="Clear Terminal Console"
+                aria-label="Clear Terminal Console"
+                className="w-6 h-6 flex items-center justify-center rounded-md text-ash hover:text-ink hover:bg-white/[0.08] focus:outline-none focus-visible:ring-2 focus-visible:ring-amber transition cursor-pointer"
+              >
+                <Trash size={13} />
+              </button>
+            </>
           )}
 
           {activeTab === 'PREVIEW' && (
-            <button
-              type="button"
-              onClick={onRefreshPreview}
-              title="Refresh Preview"
-              aria-label="Refresh Preview"
-              className="w-6 h-6 flex items-center justify-center rounded-md text-ash hover:text-ink hover:bg-white/[0.08] focus:outline-none focus-visible:ring-2 focus-visible:ring-amber transition cursor-pointer"
-            >
-              <RefreshCw className="w-3.5 h-3.5" />
-            </button>
+            <>
+              <div
+                className="flex items-center apple-segmented rounded-md p-0.5 mr-0.5"
+                role="group"
+                aria-label="Preview viewport"
+              >
+                <button
+                  type="button"
+                  onClick={() => setPreviewViewport('desktop')}
+                  title="Desktop Viewport"
+                  aria-label="Desktop Preview"
+                  aria-pressed={previewViewport === 'desktop'}
+                  className={`w-5 h-5 flex items-center justify-center rounded-[4px] transition cursor-pointer ${
+                    previewViewport === 'desktop' ? 'apple-segment-active text-ink' : 'text-ash hover:text-ink'
+                  }`}
+                >
+                  <Monitor className="w-3 h-3" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPreviewViewport('mobile')}
+                  title="Mobile Viewport (390px)"
+                  aria-label="Mobile Preview"
+                  aria-pressed={previewViewport === 'mobile'}
+                  className={`w-5 h-5 flex items-center justify-center rounded-[4px] transition cursor-pointer ${
+                    previewViewport === 'mobile' ? 'apple-segment-active text-ink' : 'text-ash hover:text-ink'
+                  }`}
+                >
+                  <Smartphone className="w-3 h-3" />
+                </button>
+              </div>
+              <button
+                type="button"
+                onClick={onRefreshPreview}
+                title="Refresh Preview"
+                aria-label="Refresh Preview"
+                className="w-6 h-6 flex items-center justify-center rounded-md text-ash hover:text-ink hover:bg-white/[0.08] focus:outline-none focus-visible:ring-2 focus-visible:ring-amber transition cursor-pointer"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+              </button>
+            </>
           )}
 
           <button
@@ -342,8 +446,10 @@ export const BottomPanel: React.FC<BottomPanelProps> = ({
                     <div className="flex items-center gap-2.5">
                       {executionResult.exitCode !== null && executionResult.exitCode !== undefined && (
                         <span
-                          className={`font-mono font-medium tabular-nums ${
-                            executionResult.exitCode === 0 ? 'text-verdant' : 'text-crimson'
+                          className={`font-mono font-medium tabular-nums px-2 py-0.5 rounded-full text-[11px] border ${
+                            executionResult.exitCode === 0
+                              ? 'bg-verdant/10 text-verdant border-verdant/25'
+                              : 'bg-crimson/10 text-crimson border-crimson/25'
                           }`}
                         >
                           exit {executionResult.exitCode}
@@ -375,9 +481,21 @@ export const BottomPanel: React.FC<BottomPanelProps> = ({
                   )}
                 </>
               ) : (
-                <p className="text-mist italic">
-                  No execution output yet. Click 'Run' to test your code.
-                </p>
+                <div className="flex flex-wrap items-center gap-3 py-1">
+                  <p className="text-mist italic">
+                    No execution output yet. Click 'Run' to test your code.
+                  </p>
+                  {onRunCode && canRunCode && (
+                    <button
+                      type="button"
+                      onClick={onRunCode}
+                      className="btn-secondary min-h-0 h-7 px-2.5 text-[11.5px] font-sans"
+                    >
+                      <Play className="w-3 h-3 text-amber" />
+                      <span>Run Active File</span>
+                    </button>
+                  )}
+                </div>
               )}
             </div>
           )}
@@ -411,45 +529,83 @@ export const BottomPanel: React.FC<BottomPanelProps> = ({
                 ))}
                 <div ref={terminalEndRef} />
               </div>
-              <form
-                onSubmit={handleTermSubmit}
-                className="flex items-center gap-2 border border-white/[0.09] mt-1.5 bg-parchment/80 px-3 h-8 rounded-lg focus-within:ring-2 focus-within:ring-amber/30 focus-within:border-amber transition"
-              >
-                <span className="text-ash font-mono whitespace-nowrap select-none font-medium text-[12px]">
-                  {promptLanguage} ❯
-                </span>
-                <input
-                  ref={termInputRef}
-                  type="text"
-                  aria-label="Terminal command"
-                  placeholder="Type 'run', 'python main.py', 'runtimes', or 'help'..."
-                  value={termInput}
-                  onChange={(e) => setTermInput(e.target.value)}
-                  onKeyDown={handleKeyDown}
-                  className="flex-1 bg-transparent border-none text-ink focus:outline-none text-[12px] font-mono placeholder:text-mist"
-                />
-              </form>
+              <div className="mt-1.5 space-y-1.5">
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  {(['help', 'runtimes', 'run'] as const).map((cmd) => (
+                    <button
+                      key={cmd}
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        void executeTerminalCommand(cmd);
+                      }}
+                      className="px-2 py-0.5 rounded-md bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-[10.5px] font-mono text-ash hover:text-ink transition cursor-pointer"
+                    >
+                      {cmd}
+                    </button>
+                  ))}
+                </div>
+                <form
+                  onSubmit={handleTermSubmit}
+                  className="flex items-center gap-2 border border-white/[0.09] bg-parchment/80 px-3 h-8 rounded-lg focus-within:ring-2 focus-within:ring-amber/30 focus-within:border-amber transition"
+                >
+                  <span className="text-ash font-mono whitespace-nowrap select-none font-medium text-[12px]">
+                    {promptLanguage} ❯
+                  </span>
+                  <input
+                    ref={termInputRef}
+                    type="text"
+                    aria-label="Terminal command"
+                    placeholder="Type 'run', 'python main.py', 'runtimes', or 'help'..."
+                    value={termInput}
+                    onChange={(e) => setTermInput(e.target.value)}
+                    onKeyDown={handleKeyDown}
+                    className="flex-1 bg-transparent border-none text-ink focus:outline-none text-[12px] font-mono placeholder:text-mist"
+                  />
+                </form>
+              </div>
             </div>
           )}
 
           {/* 3. PROBLEMS TAB */}
           {activeTab === 'PROBLEMS' && (
             <div className="h-full overflow-y-auto space-y-1">
-              <div className="flex items-center gap-4 text-[11.5px] font-sans tabular-nums text-driftwood mb-2 border-b border-(--border-subtle) pb-1.5">
-                <span className="flex items-center gap-1.5 text-crimson font-medium">
-                  <AlertCircle className="w-3.5 h-3.5" /> {errorCount} Errors
-                </span>
-                <span className="flex items-center gap-1.5 text-warning-yellow font-medium">
-                  <AlertTriangle className="w-3.5 h-3.5" /> {warnCount} Warnings
-                </span>
+              <div className="flex items-center justify-between gap-4 text-[11.5px] font-sans tabular-nums text-driftwood mb-2 border-b border-(--border-subtle) pb-1.5">
+                <div className="flex items-center gap-4">
+                  <span className="flex items-center gap-1.5 text-crimson font-medium">
+                    <AlertCircle className="w-3.5 h-3.5" /> {errorCount} Errors
+                  </span>
+                  <span className="flex items-center gap-1.5 text-warning-yellow font-medium">
+                    <AlertTriangle className="w-3.5 h-3.5" /> {warnCount} Warnings
+                  </span>
+                </div>
+                {diagnostics.length > 0 && (
+                  <div className="flex items-center gap-1" role="group" aria-label="Filter problems">
+                    {(['all', 'error', 'warning'] as const).map((kind) => (
+                      <button
+                        key={kind}
+                        type="button"
+                        onClick={() => setProblemFilter(kind)}
+                        aria-pressed={problemFilter === kind}
+                        className={`px-2 py-0.5 rounded text-[11px] font-medium capitalize transition cursor-pointer ${
+                          problemFilter === kind
+                            ? 'bg-white/[0.09] text-ink'
+                            : 'text-ash hover:text-ink hover:bg-white/[0.04]'
+                        }`}
+                      >
+                        {kind}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
 
-              {diagnostics.length === 0 ? (
+              {visibleDiagnostics.length === 0 ? (
                 <p className="text-mist font-sans text-[12.5px] py-2">
                   No issues found.
                 </p>
               ) : (
-                diagnostics.map((diag) => (
+                visibleDiagnostics.map((diag) => (
                   <button
                     key={diag.id}
                     type="button"
@@ -480,14 +636,20 @@ export const BottomPanel: React.FC<BottomPanelProps> = ({
 
           {/* 4. PREVIEW TAB */}
           {activeTab === 'PREVIEW' && (
-            <div className="h-full w-full bg-white rounded-md border border-stone overflow-hidden">
-              <iframe
-                key={previewNonce}
-                title="HTML Preview Sandbox"
-                srcDoc={previewHtml}
-                sandbox="allow-scripts allow-modals"
-                className="w-full h-full border-none"
-              />
+            <div className="h-full w-full flex justify-center bg-parchment/70 rounded-md overflow-hidden">
+              <div
+                className={`h-full bg-white rounded-md border border-stone overflow-hidden transition-all duration-200 ${
+                  previewViewport === 'mobile' ? 'w-[390px] max-w-full shadow-2xl' : 'w-full'
+                }`}
+              >
+                <iframe
+                  key={previewNonce}
+                  title="HTML Preview Sandbox"
+                  srcDoc={previewHtml}
+                  sandbox="allow-scripts allow-modals"
+                  className="w-full h-full border-none"
+                />
+              </div>
             </div>
           )}
         </div>

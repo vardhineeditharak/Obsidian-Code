@@ -16,6 +16,8 @@ export interface StatusBarProps {
   cursorColumn: number;
   userRole: ProjectRole;
   onOpenProblems?: () => void;
+  onCreateCheckpoint?: () => void;
+  onOpenQuickOpen?: () => void;
 }
 
 /**
@@ -43,6 +45,8 @@ export const StatusBar: React.FC<StatusBarProps> = ({
   cursorColumn,
   userRole,
   onOpenProblems,
+  onCreateCheckpoint,
+  onOpenQuickOpen,
 }) => {
   const [, setTimeTick] = useState(0);
 
@@ -56,7 +60,7 @@ export const StatusBar: React.FC<StatusBarProps> = ({
   const tabSize = editorOptions.tabSize ?? 2;
 
   return (
-    <footer className="h-6 border-t border-stone bg-parchment px-3 flex items-center justify-between text-[11px] font-sans font-medium text-ash select-none z-20 overflow-hidden transition-colors duration-200">
+    <footer className="h-6 border-t border-(--border-subtle) bg-parchment px-3 flex items-center justify-between text-[11px] font-sans font-medium text-ash select-none z-20 overflow-hidden transition-colors duration-200">
       {/* Left Status: Connection, Save State, Transport, Problems */}
       <div className="flex items-center gap-2.5 min-w-0 truncate">
         <div className="flex items-center gap-1.5 shrink-0">
@@ -73,31 +77,64 @@ export const StatusBar: React.FC<StatusBarProps> = ({
         <span className="text-stone shrink-0" aria-hidden="true">|</span>
 
         {/* Save State Indicator */}
-        <div className="flex items-center gap-1.5 font-mono text-[10px] shrink-0">
-          {effectiveSaveState === 'saving' ? (
-            <>
-              <RotateCw className="w-2.5 h-2.5 animate-spin text-ash" />
-              <span>Saving…</span>
-            </>
-          ) : effectiveSaveState === 'saved' ? (
-            <>
-              <Check className="w-2.5 h-2.5 text-verdant" />
-              <span className="text-verdant">
-                All changes saved · {formatSaveRelativeTime(lastSavedAt)}
-              </span>
-            </>
-          ) : effectiveSaveState === 'offline' ? (
-            <>
-              <span className="w-1.5 h-1.5 rounded-full bg-warning-yellow" />
-              <span className="text-warning-yellow">Saved locally · will sync</span>
-            </>
-          ) : (
-            <>
-              <span className="w-1.5 h-1.5 rounded-full bg-verdant" />
-              <span className="text-verdant">Up to date</span>
-            </>
-          )}
-        </div>
+        {onCreateCheckpoint && userRole !== 'viewer' ? (
+          <button
+            type="button"
+            onClick={onCreateCheckpoint}
+            title="Create Named Checkpoint (Ctrl+S)"
+            className="flex items-center gap-1.5 font-mono text-[10px] shrink-0 px-1.5 py-0.5 rounded hover:bg-linen transition cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-amber"
+          >
+            {effectiveSaveState === 'saving' ? (
+              <>
+                <RotateCw className="w-2.5 h-2.5 animate-spin text-ash" />
+                <span>Saving…</span>
+              </>
+            ) : effectiveSaveState === 'saved' ? (
+              <>
+                <Check className="w-2.5 h-2.5 text-verdant" />
+                <span className="text-verdant">
+                  All changes saved · {formatSaveRelativeTime(lastSavedAt)}
+                </span>
+              </>
+            ) : effectiveSaveState === 'offline' ? (
+              <>
+                <span className="w-1.5 h-1.5 rounded-full bg-warning-yellow" />
+                <span className="text-warning-yellow">Saved locally · will sync</span>
+              </>
+            ) : (
+              <>
+                <span className="w-1.5 h-1.5 rounded-full bg-verdant" />
+                <span className="text-verdant">Up to date</span>
+              </>
+            )}
+          </button>
+        ) : (
+          <div className="flex items-center gap-1.5 font-mono text-[10px] shrink-0">
+            {effectiveSaveState === 'saving' ? (
+              <>
+                <RotateCw className="w-2.5 h-2.5 animate-spin text-ash" />
+                <span>Saving…</span>
+              </>
+            ) : effectiveSaveState === 'saved' ? (
+              <>
+                <Check className="w-2.5 h-2.5 text-verdant" />
+                <span className="text-verdant">
+                  All changes saved · {formatSaveRelativeTime(lastSavedAt)}
+                </span>
+              </>
+            ) : effectiveSaveState === 'offline' ? (
+              <>
+                <span className="w-1.5 h-1.5 rounded-full bg-warning-yellow" />
+                <span className="text-warning-yellow">Saved locally · will sync</span>
+              </>
+            ) : (
+              <>
+                <span className="w-1.5 h-1.5 rounded-full bg-verdant" />
+                <span className="text-verdant">Up to date</span>
+              </>
+            )}
+          </div>
+        )}
 
         <span className="text-stone shrink-0 hidden sm:inline" aria-hidden="true">|</span>
 
@@ -131,7 +168,18 @@ export const StatusBar: React.FC<StatusBarProps> = ({
           </span>
         )}
 
-        <span className="tabular-nums">Ln {cursorLine}, Col {cursorColumn}</span>
+        {onOpenQuickOpen ? (
+          <button
+            type="button"
+            onClick={onOpenQuickOpen}
+            title="Quick Open File (Ctrl+P)"
+            className="tabular-nums px-1 py-0.5 rounded hover:bg-linen hover:text-ink transition cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-amber"
+          >
+            Ln {cursorLine}, Col {cursorColumn}
+          </button>
+        ) : (
+          <span className="tabular-nums">Ln {cursorLine}, Col {cursorColumn}</span>
+        )}
 
         <span className="text-stone hidden sm:inline" aria-hidden="true">|</span>
 

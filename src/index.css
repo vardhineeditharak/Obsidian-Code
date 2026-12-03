@@ -594,6 +594,54 @@
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
   }
 
+  .bg-grid-surface {
+    background-image:
+      radial-gradient(ellipse 80% 50% at 50% -10%, rgba(124, 58, 237, 0.14), transparent 70%),
+      radial-gradient(circle at 1px 1px, rgba(255, 255, 255, 0.05) 1px, transparent 0);
+    background-size: 100% 100%, 24px 24px;
+  }
+
+  .kbd-cap {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-berkeleymono);
+    font-size: 10.5px;
+    line-height: 1;
+    padding: 3px 6px;
+    border-radius: 5px;
+    background-color: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.35);
+    color: var(--color-driftwood);
+  }
+
+  .badge-role-owner {
+    background-color: rgba(167, 139, 250, 0.14);
+    border: 1px solid rgba(167, 139, 250, 0.28);
+    color: #c4b5fd;
+  }
+
+  .badge-role-editor {
+    background-color: rgba(74, 222, 128, 0.11);
+    border: 1px solid rgba(74, 222, 128, 0.24);
+    color: #86efac;
+  }
+
+  .badge-role-viewer {
+    background-color: rgba(250, 204, 21, 0.11);
+    border: 1px solid rgba(250, 204, 21, 0.24);
+    color: #fde047;
+  }
+
+  .scrollbar-none {
+    scrollbar-width: none;
+  }
+
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
+  }
+
   .modal-scrim {
     background-color: color-mix(in srgb, var(--color-abyss) 64%, transparent);
     backdrop-filter: blur(10px) saturate(120%);

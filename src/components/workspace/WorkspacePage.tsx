@@ -119,6 +119,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
   const [showCheckpointDialog, setShowCheckpointDialog] = useState(false);
   const [showQuickOpen, setShowQuickOpen] = useState(false);
   const [quickOpenFilter, setQuickOpenFilter] = useState('');
+  const [quickOpenIndex, setQuickOpenIndex] = useState(0);
   const [showSidebar, setShowSidebar] = useState(() =>
     typeof window !== 'undefined' ? window.innerWidth >= 768 : true
   );
@@ -1219,6 +1220,11 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
         onBackToDashboard={onBackToDashboard}
         showSidebar={showSidebar}
         onToggleSidebar={() => setShowSidebar((prev) => !prev)}
+        onOpenQuickOpen={() => {
+          setQuickOpenIndex(0);
+          setShowQuickOpen(true);
+        }}
+        onCreateCheckpoint={handleCreateNamedCheckpoint}
       />
 
       {/* Main Center Area: Sidebar + EditorWorkspace + BottomPanel */}
@@ -1267,6 +1273,11 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
               notify.followMode(false);
               sound.followMode(false);
             }}
+            onOpenQuickOpen={() => {
+              setQuickOpenIndex(0);
+              setShowQuickOpen(true);
+            }}
+            onOpenSearch={() => setIsSearchOpen(true)}
           />
 
           <BottomPanel
@@ -1299,6 +1310,8 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
                 : 'javascript'
             }
             activeFileName={activeFile?.name}
+            onRunCode={handleRunCode}
+            canRunCode={userRole !== 'viewer'}
           />
         </div>
       </div>
@@ -1322,6 +1335,11 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
         onOpenProblems={() => {
           setIsBottomOpen(true);
           setBottomTab('PROBLEMS');
+        }}
+        onCreateCheckpoint={handleCreateNamedCheckpoint}
+        onOpenQuickOpen={() => {
+          setQuickOpenIndex(0);
+          setShowQuickOpen(true);
         }}
       />
 
@@ -1350,6 +1368,10 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
         onRestoreContent={handleRestoreContent}
         onRestoreVersion={handleRestoreVersion}
         getFileContent={getLiveFileContent}
+        onCreateCheckpoint={() => {
+          setIsHistoryOpen(false);
+          handleCreateNamedCheckpoint();
+        }}
       />
 
       {/* Workspace Search & Replace Modal */}
@@ -1372,6 +1394,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
           });
         }}
         onBatchReplace={handleBatchReplace}
+        userRole={userRole}
       />
 
       {/* Named Checkpoint Dialog */}
@@ -1404,6 +1427,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
         onClose={() => {
           setShowQuickOpen(false);
           setQuickOpenFilter('');
+          setQuickOpenIndex(0);
         }}
         maxWidth="max-w-md"
         title="Quick Open File (Ctrl+P)"
@@ -1415,33 +1439,55 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
             aria-label="Filter files by name"
             placeholder="Search file by name..."
             value={quickOpenFilter}
-            onChange={(e) => setQuickOpenFilter(e.target.value)}
+            onChange={(e) => {
+              setQuickOpenFilter(e.target.value);
+              setQuickOpenIndex(0);
+            }}
             onKeyDown={(e) => {
-              if (e.key === 'Enter' && quickOpenMatches.length > 0) {
+              if (e.key === 'ArrowDown' && quickOpenMatches.length > 0) {
                 e.preventDefault();
-                handleSelectFile(quickOpenMatches[0]._id);
+                setQuickOpenIndex((prev) => (prev + 1) % quickOpenMatches.length);
+              } else if (e.key === 'ArrowUp' && quickOpenMatches.length > 0) {
+                e.preventDefault();
+                setQuickOpenIndex(
+                  (prev) => (prev - 1 + quickOpenMatches.length) % quickOpenMatches.length
+                );
+              } else if (e.key === 'Enter' && quickOpenMatches.length > 0) {
+                e.preventDefault();
+                const chosen = quickOpenMatches[quickOpenIndex] || quickOpenMatches[0];
+                handleSelectFile(chosen._id);
                 setShowQuickOpen(false);
                 setQuickOpenFilter('');
+                setQuickOpenIndex(0);
               }
             }}
             className="input-atelier w-full h-10 px-3.5 text-[13px] font-sans"
           />
           <div className="max-h-60 overflow-y-auto space-y-1">
-            {quickOpenMatches.map((file) => (
-              <button
-                key={file._id}
-                type="button"
-                onClick={() => {
-                  handleSelectFile(file._id);
-                  setShowQuickOpen(false);
-                  setQuickOpenFilter('');
-                }}
-                className="w-full flex items-center justify-between px-3 py-2 rounded-[9px] text-left hover:bg-white/[0.06] text-[13px] font-sans text-driftwood hover:text-ink transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber"
-              >
-                <span className="font-medium text-ink">{file.name}</span>
-                <span className="text-[11.5px] text-mist font-mono">{file.path}</span>
-              </button>
-            ))}
+            {quickOpenMatches.map((file, idx) => {
+              const isHighlighted = idx === quickOpenIndex;
+              return (
+                <button
+                  key={file._id}
+                  type="button"
+                  onMouseEnter={() => setQuickOpenIndex(idx)}
+                  onClick={() => {
+                    handleSelectFile(file._id);
+                    setShowQuickOpen(false);
+                    setQuickOpenFilter('');
+                    setQuickOpenIndex(0);
+                  }}
+                  className={`w-full flex items-center justify-between px-3 py-2 rounded-[9px] text-left text-[13px] font-sans transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber ${
+                    isHighlighted
+                      ? 'bg-white/[0.08] text-ink border border-amber/40'
+                      : 'text-driftwood hover:text-ink hover:bg-white/[0.05] border border-transparent'
+                  }`}
+                >
+                  <span className="font-medium text-ink truncate">{file.name}</span>
+                  <span className="text-[11.5px] text-mist font-mono ml-2 truncate">{file.path}</span>
+                </button>
+              );
+            })}
             {quickOpenMatches.length === 0 && (
               <p className="text-center text-[12.5px] font-sans text-mist py-4">No matching files</p>
             )}

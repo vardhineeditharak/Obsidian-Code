@@ -1,5 +1,5 @@
 import React, { useState, useRef, useMemo, useEffect } from 'react';
-import { X, ChevronRight, ChevronDown } from 'lucide-react';
+import { X, ChevronRight, ChevronDown, ChevronsDownUp } from 'lucide-react';
 import { ProjectFile, ProjectRole } from '../../lib/types';
 import { useResizable } from '../../lib/useResizable';
 import {
@@ -36,7 +36,7 @@ function getFileIconColor(name: string): string {
   switch (ext) {
     case 'ts':
     case 'tsx':
-      return 'text-amber';
+      return 'text-sky-400';
     case 'js':
     case 'jsx':
       return 'text-yellow-400';
@@ -47,9 +47,17 @@ function getFileIconColor(name: string): string {
     case 'html':
       return 'text-orange-400';
     case 'css':
-      return 'text-sky-400';
+      return 'text-sky-300';
     case 'md':
       return 'text-driftwood';
+    case 'go':
+      return 'text-cyan-400';
+    case 'rs':
+      return 'text-orange-300';
+    case 'java':
+    case 'c':
+    case 'cpp':
+      return 'text-lavender';
     default:
       return 'text-ash';
   }
@@ -359,17 +367,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
   };
 
   const rootItems = childrenByParent.get('__root__') || [];
+  const hasExpandedFolder = Object.values(openFolders).some(Boolean);
 
   return (
     <aside
       style={{ width: `${size}px` }}
-      className="relative max-w-[85vw] border-r border-stone bg-bone flex flex-col select-none h-full shrink-0 transition-colors duration-150"
+      className="relative max-w-[85vw] border-r border-(--border-subtle) bg-bone flex flex-col select-none h-full shrink-0 transition-colors duration-150"
     >
       {/* Right-Edge Drag Handle */}
       <div
         {...dragHandleProps}
         title="Drag to resize sidebar (double-click to reset)"
-        className="absolute -right-1 top-0 w-2 h-full cursor-col-resize hover:bg-stone transition z-30 group"
+        className="absolute -right-1 top-0 w-2 h-full cursor-col-resize hover:bg-amber/40 transition z-30 group"
       />
 
       {/* Explorer Header */}
@@ -377,28 +386,46 @@ export const Sidebar: React.FC<SidebarProps> = ({
         <span className="font-sans text-[11px] font-semibold text-ash uppercase tracking-[0.06em]">
           Explorer
         </span>
-        {canEdit && (
-          <div className="flex items-center gap-0.5">
+        <div className="flex items-center gap-0.5">
+          {hasExpandedFolder && (
             <button
               type="button"
-              onClick={() => handleStartCreate(false)}
-              title={selectedFolderId ? 'New File in Selected Folder' : 'New File'}
-              aria-label="New File"
+              onClick={() => {
+                setOpenFolders({});
+                setSelectedFolderId(null);
+              }}
+              title="Collapse All Folders"
+              aria-label="Collapse all folders"
               className="w-6 h-6 flex items-center justify-center rounded-md text-ash hover:text-ink hover:bg-white/[0.08] focus:outline-none focus-visible:ring-2 focus-visible:ring-amber transition cursor-pointer"
             >
-              <FilePlus size={14} />
+              <ChevronsDownUp size={13} />
             </button>
-            <button
-              type="button"
-              onClick={() => handleStartCreate(true)}
-              title={selectedFolderId ? 'New Folder in Selected Folder' : 'New Folder'}
-              aria-label="New Folder"
-              className="w-6 h-6 flex items-center justify-center rounded-md text-ash hover:text-ink hover:bg-white/[0.08] focus:outline-none focus-visible:ring-2 focus-visible:ring-amber transition cursor-pointer"
-            >
-              <FolderPlus size={14} />
-            </button>
-          </div>
-        )}
+          )}
+          {canEdit && (
+            <>
+              <button
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => handleStartCreate(false)}
+                title={selectedFolderId ? 'New File in Selected Folder' : 'New File'}
+                aria-label="New File"
+                className="w-6 h-6 flex items-center justify-center rounded-md text-ash hover:text-ink hover:bg-white/[0.08] focus:outline-none focus-visible:ring-2 focus-visible:ring-amber transition cursor-pointer"
+              >
+                <FilePlus size={14} />
+              </button>
+              <button
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => handleStartCreate(true)}
+                title={selectedFolderId ? 'New Folder in Selected Folder' : 'New Folder'}
+                aria-label="New Folder"
+                className="w-6 h-6 flex items-center justify-center rounded-md text-ash hover:text-ink hover:bg-white/[0.08] focus:outline-none focus-visible:ring-2 focus-visible:ring-amber transition cursor-pointer"
+              >
+                <FolderPlus size={14} />
+              </button>
+            </>
+          )}
+        </div>
       </div>
 
       {/* Filter / Search Input */}
@@ -481,7 +508,29 @@ export const Sidebar: React.FC<SidebarProps> = ({
             filteredFiles.map((file) => renderFileRow(file, 0, true))
           )
         ) : rootItems.length === 0 ? (
-          <p className="text-center font-mono text-micro text-ash py-8">No files in workspace</p>
+          <div className="text-center py-8 px-3 space-y-3">
+            <p className="font-mono text-micro text-ash">No files in workspace</p>
+            {canEdit && (
+              <div className="flex items-center justify-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => handleStartCreate(false)}
+                  className="btn-secondary min-h-0 h-7 px-2.5 text-[11.5px]"
+                >
+                  <FilePlus size={12} />
+                  <span>New File</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleStartCreate(true)}
+                  className="btn-ghost px-2.5 h-7 text-[11.5px]"
+                >
+                  <FolderPlus size={12} />
+                  <span>New Folder</span>
+                </button>
+              </div>
+            )}
+          </div>
         ) : (
           rootItems.map((file) => renderFileRow(file, 0))
         )}

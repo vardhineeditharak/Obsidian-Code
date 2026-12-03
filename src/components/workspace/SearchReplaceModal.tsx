@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
-import { X, Search, Replace, ChevronRight, ChevronDown, FileCode, AlertCircle } from 'lucide-react';
-import { ProjectFile } from '../../lib/types';
+import { X, Search, Replace, ChevronRight, ChevronDown, FileCode, AlertCircle, ChevronsDownUp, ChevronsUpDown } from 'lucide-react';
+import { ProjectFile, ProjectRole } from '../../lib/types';
 import { notify } from '../../lib/notifications';
 
 interface SearchResult {
@@ -20,6 +20,7 @@ export interface SearchReplaceModalProps {
   onSelectResult: (fileId: string, line: number, column: number, matchLength?: number) => void;
   onBatchReplace: (replacements: { fileId: string; newContent: string }[]) => Promise<void>;
   onBeforeSearch?: () => Promise<ProjectFile[] | void>;
+  userRole?: ProjectRole;
 }
 
 const MAX_SEARCH_RESULTS = 2000;
@@ -46,6 +47,7 @@ export const SearchReplaceModal: React.FC<SearchReplaceModalProps> = ({
   onSelectResult,
   onBatchReplace,
   onBeforeSearch,
+  userRole = 'editor',
 }) => {
   const [query, setQuery] = useState('');
   const [replacement, setReplacement] = useState('');
@@ -268,6 +270,23 @@ export const SearchReplaceModal: React.FC<SearchReplaceModalProps> = ({
     }
   };
 
+  const isViewer = userRole === 'viewer';
+  const groupedFileIds = Array.from(groupedResults.keys());
+  const allCollapsed =
+    groupedFileIds.length > 0 && groupedFileIds.every((id) => Boolean(collapsedFiles[id]));
+
+  const toggleAllGroups = () => {
+    if (allCollapsed) {
+      setCollapsedFiles({});
+    } else {
+      const next: Record<string, boolean> = {};
+      groupedFileIds.forEach((id) => {
+        next[id] = true;
+      });
+      setCollapsedFiles(next);
+    }
+  };
+
   const toggleCollapse = (fileId: string) => {
     setCollapsedFiles((prev) => ({ ...prev, [fileId]: !prev[fileId] }));
   };
@@ -413,17 +432,19 @@ export const SearchReplaceModal: React.FC<SearchReplaceModalProps> = ({
             <div className="relative flex-1 min-w-[180px]">
               <input
                 type="text"
-                placeholder="Replace with..."
+                placeholder={isViewer ? 'Read-only mode (Viewers cannot replace)' : 'Replace with...'}
                 aria-label="Replace with"
+                disabled={isViewer}
                 value={replacement}
                 onChange={(e) => setReplacement(e.target.value)}
-                className="input-atelier w-full h-9 text-[12.5px] font-mono"
+                className="input-atelier w-full h-9 text-[12.5px] font-mono disabled:opacity-50"
               />
             </div>
             <button
               type="button"
               onClick={handleBatchReplace}
-              disabled={results.length === 0 || replacing}
+              disabled={isViewer || results.length === 0 || replacing}
+              title={isViewer ? 'Viewers cannot modify files' : undefined}
               className="btn-secondary min-h-0 h-9 px-3.5 text-[12.5px] flex items-center gap-1.5 tabular-nums disabled:opacity-40 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber shrink-0"
             >
               <Replace className="w-3.5 h-3.5" />
@@ -434,6 +455,27 @@ export const SearchReplaceModal: React.FC<SearchReplaceModalProps> = ({
 
         {/* Results Area */}
         <div className="flex-1 overflow-y-auto p-4 space-y-2.5 bg-parchment/70 selectable-text">
+          {groupedFileIds.length > 1 && (
+            <div className="flex items-center justify-end">
+              <button
+                type="button"
+                onClick={toggleAllGroups}
+                className="btn-ghost px-2 py-1 text-[11.5px] text-ash hover:text-ink"
+              >
+                {allCollapsed ? (
+                  <>
+                    <ChevronsUpDown className="w-3.5 h-3.5" />
+                    <span>Expand All</span>
+                  </>
+                ) : (
+                  <>
+                    <ChevronsDownUp className="w-3.5 h-3.5" />
+                    <span>Collapse All</span>
+                  </>
+                )}
+              </button>
+            </div>
+          )}
           {isCapped && (
             <div className="flex items-center gap-2 px-3 py-2 bg-amber/10 border border-amber/20 text-amber text-[12px] font-sans rounded-lg">
               <AlertCircle className="w-4 h-4 shrink-0" />

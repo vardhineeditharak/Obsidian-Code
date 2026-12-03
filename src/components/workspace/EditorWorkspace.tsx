@@ -1,7 +1,7 @@
 import React, { useRef, useEffect, useState, useCallback } from 'react';
 import Editor, { OnMount, BeforeMount } from '@monaco-editor/react';
 import type * as Monaco from 'monaco-editor';
-import { X, Columns2, Rows2, ShieldAlert } from 'lucide-react';
+import { X, Columns2, Rows2, ShieldAlert, WrapText, Copy, Check, Map as MapIcon, Command, Search } from 'lucide-react';
 import { ProjectFile, ProjectRole, CollaboratorPresence, DiagnosticsItem } from '../../lib/types';
 import { docManager } from '../../lib/crdt/docManager';
 import { ensureFontsReady } from '../../lib/fonts';
@@ -39,6 +39,8 @@ export interface EditorWorkspaceProps {
   onAdoptFileContent?: (fileId: string, content: string) => void;
   onSecondaryContentChange?: (fileId: string, content: string) => void;
   onStopFollowing?: () => void;
+  onOpenQuickOpen?: () => void;
+  onOpenSearch?: () => void;
 }
 
 const CRYSTALLINE_THEME: Monaco.editor.IStandaloneThemeData = {
@@ -77,6 +79,28 @@ function defineObsidianThemes(monaco: typeof Monaco): void {
   monaco.editor.setTheme('obsidian-crystalline');
 }
 
+function getTabLanguageDotClass(name: string): string {
+  const ext = name.split('.').pop()?.toLowerCase();
+  switch (ext) {
+    case 'ts':
+    case 'tsx':
+      return 'bg-sky-400';
+    case 'js':
+    case 'jsx':
+      return 'bg-yellow-400';
+    case 'py':
+      return 'bg-verdant';
+    case 'json':
+      return 'bg-amber';
+    case 'html':
+      return 'bg-orange-400';
+    case 'css':
+      return 'bg-sky-300';
+    default:
+      return 'bg-ash/70';
+  }
+}
+
 export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
   projectId,
   files,
@@ -98,6 +122,8 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
   onAdoptFileContent,
   onSecondaryContentChange,
   onStopFollowing,
+  onOpenQuickOpen,
+  onOpenSearch,
 }) => {
   const { isDark } = useTheme();
   const editorRef = useRef<Monaco.editor.IStandaloneCodeEditor | null>(null);
@@ -140,6 +166,55 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
   filesRef.current = files;
 
   const [splitMode, setSplitMode] = useState<'single' | 'vertical' | 'horizontal'>('single');
+  const [wordWrap, setWordWrap] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return true;
+    try {
+      const saved = localStorage.getItem('obsidian.layout.wordWrap');
+      return saved === null ? true : saved === 'true';
+    } catch {
+      return true;
+    }
+  });
+  const [minimapEnabled, setMinimapEnabled] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return true;
+    try {
+      const saved = localStorage.getItem('obsidian.layout.minimap');
+      return saved === null ? true : saved === 'true';
+    } catch {
+      return true;
+    }
+  });
+  const [copiedPath, setCopiedPath] = useState(false);
+
+  const toggleWordWrap = () => {
+    const next = !wordWrap;
+    setWordWrap(next);
+    try {
+      localStorage.setItem('obsidian.layout.wordWrap', String(next));
+    } catch {}
+    const wrapVal = next ? 'on' : 'off';
+    editorRef.current?.updateOptions?.({ wordWrap: wrapVal });
+    splitEditorRef.current?.updateOptions?.({ wordWrap: wrapVal });
+  };
+
+  const toggleMinimap = () => {
+    const next = !minimapEnabled;
+    setMinimapEnabled(next);
+    try {
+      localStorage.setItem('obsidian.layout.minimap', String(next));
+    } catch {}
+    editorRef.current?.updateOptions?.({ minimap: { enabled: next } });
+  };
+
+  const handleCopyPath = async (filePath: string) => {
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(filePath);
+        setCopiedPath(true);
+        setTimeout(() => setCopiedPath(false), 1800);
+      }
+    } catch {}
+  };
   const [splitRatio, setSplitRatio] = useState<number>(() => {
     if (typeof window === 'undefined') return 50;
     try {
@@ -217,11 +292,18 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
     }
   }, [activeFile]);
 
-  // Synchronize live readOnly option on role transitions
+  // Synchronize live readOnly, wrap, and minimap options
   useEffect(() => {
-    editorRef.current?.updateOptions({ readOnly: isViewer });
-    splitEditorRef.current?.updateOptions({ readOnly: isViewer });
-  }, [isViewer]);
+    editorRef.current?.updateOptions?.({
+      readOnly: isViewer,
+      wordWrap: wordWrap ? 'on' : 'off',
+      minimap: { enabled: minimapEnabled },
+    });
+    splitEditorRef.current?.updateOptions?.({
+      readOnly: isViewer,
+      wordWrap: wordWrap ? 'on' : 'off',
+    });
+  }, [isViewer, wordWrap, minimapEnabled]);
 
   // Authoritative per-file Monaco model registry keyed by file://<fileId>
   const getOrCreateModel = useCallback(
@@ -745,12 +827,12 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
   return (
     <div className="flex-1 flex flex-col bg-parchment overflow-hidden select-none transition-colors duration-200">
       {/* Editor Tabs Header Bar */}
-      <div className="h-9 border-b border-(--border-subtle) bg-parchment/90 flex items-center justify-between px-2 gap-2 shrink-0">
+      <div className="h-9 border-b border-(--border-subtle) bg-parchment/95 flex items-center justify-between px-2 gap-2 shrink-0">
         {/* Open Tabs */}
         <div
           role="tablist"
           aria-label="Open editor tabs"
-          className="flex items-center gap-1 overflow-x-auto flex-1 min-w-0"
+          className="flex items-center gap-1 overflow-x-auto scrollbar-none flex-1 min-w-0"
         >
           {openFileIds.map((fileId) => {
             const file = files.find((f) => f._id === fileId);
@@ -781,12 +863,22 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
                     onSelectFile(fileId);
                   }
                 }}
-                className={`flex items-center gap-2 h-7 px-2.5 text-[12px] font-sans font-medium rounded-[7px] cursor-pointer transition shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber ${
+                className={`relative flex items-center gap-2 h-7 px-2.5 text-[12px] font-sans font-medium rounded-[7px] cursor-pointer transition shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber ${
                   isActive
                     ? 'bg-bone border border-white/[0.09] text-ink shadow-[0_1px_2px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.06)]'
                     : 'border border-transparent text-driftwood hover:text-ink hover:bg-white/[0.05]'
                 }`}
               >
+                {isActive && (
+                  <span
+                    className="absolute inset-x-2 top-0 h-[1.5px] rounded-full bg-amber/80"
+                    aria-hidden="true"
+                  />
+                )}
+                <span
+                  className={`w-1.5 h-1.5 rounded-full shrink-0 ${getTabLanguageDotClass(file.name)}`}
+                  aria-hidden="true"
+                />
                 <span className="truncate max-w-[160px]">{file.name}</span>
                 <button
                   type="button"
@@ -804,13 +896,42 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
           })}
         </div>
 
-        {/* Split Controls & Viewer Read-Only Badge */}
-        <div className="flex items-center gap-2 shrink-0">
+        {/* Editor Toggles, Split Controls & Viewer Read-Only Badge */}
+        <div className="flex items-center gap-1.5 shrink-0">
           {isViewer && (
-            <span className="tag-badge flex items-center gap-1 text-[11px] font-sans font-medium text-warning-yellow bg-warning-yellow/10 border border-warning-yellow/30">
+            <span className="tag-badge badge-role-viewer flex items-center gap-1 text-[11px] font-sans font-medium">
               <ShieldAlert className="w-3 h-3" />
               <span>Read-only</span>
             </span>
+          )}
+
+          {activeFile && (
+            <div className="hidden sm:flex items-center apple-segmented rounded-[8px] p-0.5">
+              <button
+                type="button"
+                onClick={toggleWordWrap}
+                title={wordWrap ? 'Disable Word Wrap' : 'Enable Word Wrap'}
+                aria-label="Toggle Word Wrap"
+                aria-pressed={wordWrap}
+                className={`w-6 h-6 flex items-center justify-center rounded-[6px] transition focus:outline-none focus-visible:ring-1 focus-visible:ring-amber cursor-pointer ${
+                  wordWrap ? 'apple-segment-active text-ink' : 'text-ash hover:text-ink'
+                }`}
+              >
+                <WrapText className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={toggleMinimap}
+                title={minimapEnabled ? 'Hide Minimap' : 'Show Minimap'}
+                aria-label="Toggle Minimap"
+                aria-pressed={minimapEnabled}
+                className={`w-6 h-6 flex items-center justify-center rounded-[6px] transition focus:outline-none focus-visible:ring-1 focus-visible:ring-amber cursor-pointer ${
+                  minimapEnabled ? 'apple-segment-active text-ink' : 'text-ash hover:text-ink'
+                }`}
+              >
+                <MapIcon className="w-3.5 h-3.5" />
+              </button>
+            </div>
           )}
 
           <div
@@ -850,12 +971,50 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
         </div>
       </div>
 
+      {/* File Breadcrumb Bar */}
+      {activeFile && (
+        <div className="h-7 px-3 border-b border-(--border-subtle) bg-parchment flex items-center justify-between text-[11.5px] font-mono text-ash shrink-0">
+          <div className="flex items-center gap-1.5 min-w-0 truncate">
+            {(activeFile.path || activeFile.name).split('/').map((part, idx, arr) => {
+              const isLast = idx === arr.length - 1;
+              return (
+                <React.Fragment key={`${part}-${idx}`}>
+                  {idx > 0 && <span className="text-mist">/</span>}
+                  <span className={isLast ? 'text-ink font-medium truncate' : 'text-ash truncate'}>
+                    {part}
+                  </span>
+                </React.Fragment>
+              );
+            })}
+          </div>
+          <button
+            type="button"
+            onClick={() => handleCopyPath(activeFile.path || activeFile.name)}
+            title="Copy File Path"
+            aria-label="Copy file path"
+            className="flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] font-sans text-ash hover:text-ink hover:bg-white/[0.06] transition cursor-pointer shrink-0"
+          >
+            {copiedPath ? (
+              <>
+                <Check className="w-3 h-3 text-verdant" />
+                <span className="text-verdant">Copied</span>
+              </>
+            ) : (
+              <>
+                <Copy className="w-3 h-3" />
+                <span className="hidden sm:inline">Copy path</span>
+              </>
+            )}
+          </button>
+        </div>
+      )}
+
       {/* Follow Mode Banner */}
       {followedCollaborator && (
         <div className="h-7 px-3 border-b border-amber/30 bg-amber/10 flex items-center justify-between text-xs font-mono text-ink shrink-0">
           <div className="flex items-center gap-2 min-w-0">
             <span
-              className="w-2 h-2 rounded-full shrink-0"
+              className="w-2 h-2 rounded-full shrink-0 animate-pulse"
               style={{ backgroundColor: followedCollaborator.color }}
             />
             <span className="truncate">
@@ -924,7 +1083,8 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
                   options={{
                     ...baseEditorOptions,
                     readOnly: isViewer,
-                    minimap: { enabled: true },
+                    wordWrap: wordWrap ? 'on' : 'off',
+                    minimap: { enabled: minimapEnabled },
                   }}
                 />
               )}
@@ -1023,12 +1183,40 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
             )}
           </>
         ) : (
-          <div className="flex-1 flex flex-col items-center justify-center text-ash space-y-2.5 px-6 text-center">
-            <p className="text-[14px] text-ink font-medium tracking-[-0.01em]">Select or create a file to start editing</p>
-            <p className="text-[12px] font-sans text-mist">
-              Press <kbd className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-white/[0.05] border border-white/[0.09] text-driftwood">Ctrl+P</kbd> to quick open or{' '}
-              <kbd className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-white/[0.05] border border-white/[0.09] text-driftwood">Ctrl+Shift+F</kbd> to search across project
-            </p>
+          <div className="flex-1 flex flex-col items-center justify-center bg-parchment bg-grid-surface text-ash space-y-4 px-6 text-center">
+            <div className="space-y-1.5">
+              <p className="text-[14.5px] text-ink font-medium tracking-[-0.01em]">
+                Select or create a file to start editing
+              </p>
+              <p className="text-[12px] font-sans text-mist">
+                Press <kbd className="kbd-cap">Ctrl+P</kbd> to quick open or{' '}
+                <kbd className="kbd-cap">Ctrl+Shift+F</kbd> to search across project
+              </p>
+            </div>
+            {(onOpenQuickOpen || onOpenSearch) && (
+              <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+                {onOpenQuickOpen && (
+                  <button
+                    type="button"
+                    onClick={onOpenQuickOpen}
+                    className="btn-secondary min-h-0 h-8 px-3 text-[12px]"
+                  >
+                    <Command className="w-3.5 h-3.5 text-amber" />
+                    <span>Quick Open File</span>
+                  </button>
+                )}
+                {onOpenSearch && (
+                  <button
+                    type="button"
+                    onClick={onOpenSearch}
+                    className="btn-secondary min-h-0 h-8 px-3 text-[12px]"
+                  >
+                    <Search className="w-3.5 h-3.5 text-ash" />
+                    <span>Search Project</span>
+                  </button>
+                )}
+              </div>
+            )}
           </div>
         )}
       </div>

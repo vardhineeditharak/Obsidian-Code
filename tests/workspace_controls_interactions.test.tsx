@@ -46,6 +46,7 @@ vi.mock('@monaco-editor/react', () => ({
       const mockModel = {
         getValue: () => '// mock code',
         setValue: vi.fn(),
+        dispose: vi.fn(),
         getFullModelRange: () => ({ startLineNumber: 1, startColumn: 1, endLineNumber: 1, endColumn: 1 }),
         pushEditOperations: vi.fn(),
       };
@@ -285,6 +286,41 @@ describe('Workspace Controls: Header, Sidebar, EditorWorkspace, BottomPanel & St
       fireEvent.click(screen.getByRole('menuitem', { name: 'Log out' }));
       expect(callbacks.onLogout).toHaveBeenCalledTimes(1);
     });
+
+    it('invokes optional Quick Open and Save Checkpoint buttons when provided in Header', () => {
+      const onOpenQuickOpen = vi.fn();
+      const onCreateCheckpoint = vi.fn();
+      render(
+        <Header
+          project={project}
+          user={user}
+          userRole="editor"
+          isOnline={true}
+          transportMode="Hybrid"
+          collaborators={[]}
+          followingUserId={null}
+          onToggleFollow={vi.fn()}
+          isAudioMuted={false}
+          onToggleAudio={vi.fn()}
+          onRenameProject={vi.fn()}
+          onOpenShare={vi.fn()}
+          onOpenHistory={vi.fn()}
+          onOpenSearch={vi.fn()}
+          onExportZip={vi.fn()}
+          onRunCode={vi.fn()}
+          isRunningCode={false}
+          onLogout={vi.fn()}
+          onBackToDashboard={vi.fn()}
+          onOpenQuickOpen={onOpenQuickOpen}
+          onCreateCheckpoint={onCreateCheckpoint}
+        />
+      );
+
+      fireEvent.click(screen.getByRole('button', { name: 'Quick Open File (Ctrl+P)' }));
+      expect(onOpenQuickOpen).toHaveBeenCalledTimes(1);
+      fireEvent.click(screen.getByRole('button', { name: 'Save Checkpoint (Ctrl+S)' }));
+      expect(onCreateCheckpoint).toHaveBeenCalledTimes(1);
+    });
   });
 
   describe('Sidebar File/Folder Creation, Tree Navigation, Filtering, Rename & Delete', () => {
@@ -363,6 +399,33 @@ describe('Workspace Controls: Header, Sidebar, EditorWorkspace, BottomPanel & St
       expect(Number(separator.getAttribute('aria-valuenow'))).toBe(272);
       fireEvent.keyDown(separator, { key: 'Home' });
       expect(Number(separator.getAttribute('aria-valuenow'))).toBe(256);
+
+      // Collapse all folders button hides expanded children
+      fireEvent.click(screen.getByRole('button', { name: 'Collapse all folders' }));
+      expect(screen.queryByText('main.ts')).toBeNull();
+    });
+
+    it('renders actionable New File and New Folder buttons in empty workspace for editors', () => {
+      const onCreateFile = vi.fn();
+      render(
+        <Sidebar
+          files={[]}
+          activeFileId={null}
+          onSelectFile={vi.fn()}
+          onCreateFile={onCreateFile}
+          onRenameFile={vi.fn()}
+          onDeleteFile={vi.fn()}
+          userRole="owner"
+        />
+      );
+
+      // Click empty state "New File" CTA button (second New File button)
+      const newFileBtns = screen.getAllByRole('button', { name: /New File/i });
+      fireEvent.click(newFileBtns[newFileBtns.length - 1]);
+      const input = screen.getByLabelText('File name');
+      fireEvent.change(input, { target: { value: 'index.ts' } });
+      fireEvent.keyDown(input, { key: 'Enter' });
+      expect(onCreateFile).toHaveBeenCalledWith('index.ts', false, null);
     });
   });
 
@@ -432,6 +495,76 @@ describe('Workspace Controls: Header, Sidebar, EditorWorkspace, BottomPanel & St
       // Close Split Pane button
       fireEvent.click(screen.getByRole('button', { name: 'Close Split Pane' }));
       expect(screen.queryByText('Split Pane')).toBeNull();
+    });
+
+    it('supports Word Wrap, Minimap toggle, Copy file path, and clickable empty-state Quick Open & Search buttons', async () => {
+      const writeText = vi.fn().mockResolvedValue(undefined);
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: { writeText },
+      });
+      const onOpenQuickOpen = vi.fn();
+      const onOpenSearch = vi.fn();
+
+      const { rerender } = render(
+        <EditorWorkspace
+          projectId="proj-1"
+          files={files}
+          openFileIds={['f-main']}
+          activeFileId="f-main"
+          onSelectFile={vi.fn()}
+          onCloseTab={vi.fn()}
+          userRole="editor"
+          user={{ id: 'u-1', name: 'Alice' }}
+          collaborators={[]}
+          followingUserId={null}
+          diagnostics={[]}
+          onCursorChange={vi.fn()}
+          onContentChange={vi.fn()}
+          onCreateCheckpoint={vi.fn()}
+          onOpenQuickOpen={onOpenQuickOpen}
+          onOpenSearch={onOpenSearch}
+        />
+      );
+
+      // Copy file path from breadcrumb
+      fireEvent.click(screen.getByRole('button', { name: 'Copy file path' }));
+      await waitFor(() => expect(writeText).toHaveBeenCalledWith('src/main.ts'));
+
+      // Toggle Word Wrap & Minimap
+      const wrapBtn = screen.getByRole('button', { name: 'Toggle Word Wrap' });
+      fireEvent.click(wrapBtn);
+      expect(wrapBtn.getAttribute('aria-pressed')).toBe('false');
+      const minimapBtn = screen.getByRole('button', { name: 'Toggle Minimap' });
+      fireEvent.click(minimapBtn);
+      expect(minimapBtn.getAttribute('aria-pressed')).toBe('false');
+
+      // Empty state clickable actions
+      rerender(
+        <EditorWorkspace
+          projectId="proj-1"
+          files={files}
+          openFileIds={[]}
+          activeFileId={null}
+          onSelectFile={vi.fn()}
+          onCloseTab={vi.fn()}
+          userRole="editor"
+          user={{ id: 'u-1', name: 'Alice' }}
+          collaborators={[]}
+          followingUserId={null}
+          diagnostics={[]}
+          onCursorChange={vi.fn()}
+          onContentChange={vi.fn()}
+          onCreateCheckpoint={vi.fn()}
+          onOpenQuickOpen={onOpenQuickOpen}
+          onOpenSearch={onOpenSearch}
+        />
+      );
+
+      fireEvent.click(screen.getByRole('button', { name: 'Quick Open File' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Search Project' }));
+      expect(onOpenQuickOpen).toHaveBeenCalledTimes(1);
+      expect(onOpenSearch).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -611,6 +744,183 @@ describe('Workspace Controls: Header, Sidebar, EditorWorkspace, BottomPanel & St
 
       fireEvent.click(screen.getByRole('button', { name: 'Collapse Bottom Panel' }));
       expect(onToggle).toHaveBeenCalledTimes(1);
+    });
+
+    it('exercises Copy Output, Run Active File CTA, Terminal quick chips, Problems filter, Preview viewport switcher, and clickable StatusBar actions', async () => {
+      const writeText = vi.fn().mockResolvedValue(undefined);
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: { writeText },
+      });
+
+      const onRunCode = vi.fn();
+      const onCreateCheckpoint = vi.fn();
+      const onOpenQuickOpen = vi.fn();
+      const onRunTerminalCommand = vi.fn().mockResolvedValue({
+        stdout: ['chip ok'],
+        stderr: [],
+        exitCode: 0,
+        language: 'javascript',
+        executionTimeMs: 4,
+        timestamp: new Date().toISOString(),
+      });
+
+      const mixedDiagnostics: DiagnosticsItem[] = [
+        {
+          id: 'd-err',
+          fileId: 'f-main',
+          fileName: 'main.ts',
+          line: 1,
+          column: 1,
+          endLine: 1,
+          endColumn: 4,
+          message: 'Syntax error here',
+          severity: 'error',
+          source: 'Parser',
+        },
+        {
+          id: 'd-warn',
+          fileId: 'f-main',
+          fileName: 'main.ts',
+          line: 2,
+          column: 1,
+          endLine: 2,
+          endColumn: 4,
+          message: 'Unused variable x',
+          severity: 'warning',
+          source: 'Lint',
+        },
+      ];
+
+      const { rerender } = render(
+        <div>
+          <BottomPanel
+            isOpen={true}
+            onToggle={vi.fn()}
+            activeTab="OUTPUT"
+            onTabChange={vi.fn()}
+            executionResult={{
+              stdout: ['Line 1'],
+              stderr: [],
+              exitCode: 0,
+              language: 'javascript',
+              executionTimeMs: 5,
+              timestamp: new Date().toISOString(),
+            }}
+            onClearOutput={vi.fn()}
+            diagnostics={mixedDiagnostics}
+            onSelectProblem={vi.fn()}
+            previewHtml="<h1>Hi</h1>"
+            onRefreshPreview={vi.fn()}
+            onRunTerminalCommand={onRunTerminalCommand}
+            onRunCode={onRunCode}
+            canRunCode={true}
+          />
+          <StatusBar
+            isOnline={true}
+            saveState="idle"
+            transportMode="Hybrid"
+            errorCount={1}
+            warnCount={1}
+            currentLanguage="typescript"
+            cursorLine={7}
+            cursorColumn={3}
+            userRole="owner"
+            onCreateCheckpoint={onCreateCheckpoint}
+            onOpenQuickOpen={onOpenQuickOpen}
+          />
+        </div>
+      );
+
+      // Copy Output & StatusBar interactive pills
+      fireEvent.click(screen.getByRole('button', { name: 'Copy Output' }));
+      await waitFor(() => expect(writeText).toHaveBeenCalledWith('Line 1'));
+      fireEvent.click(screen.getByRole('button', { name: /Up to date/i }));
+      expect(onCreateCheckpoint).toHaveBeenCalledTimes(1);
+      fireEvent.click(screen.getByRole('button', { name: 'Ln 7, Col 3' }));
+      expect(onOpenQuickOpen).toHaveBeenCalledTimes(1);
+
+      // Empty OUTPUT shows Run Active File button
+      rerender(
+        <BottomPanel
+          isOpen={true}
+          onToggle={vi.fn()}
+          activeTab="OUTPUT"
+          onTabChange={vi.fn()}
+          executionResult={null}
+          onClearOutput={vi.fn()}
+          diagnostics={mixedDiagnostics}
+          onSelectProblem={vi.fn()}
+          previewHtml="<h1>Hi</h1>"
+          onRefreshPreview={vi.fn()}
+          onRunTerminalCommand={onRunTerminalCommand}
+          onRunCode={onRunCode}
+          canRunCode={true}
+        />
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'Run Active File' }));
+      expect(onRunCode).toHaveBeenCalledTimes(1);
+
+      // TERMINAL quick command chip + Copy Terminal Log
+      rerender(
+        <BottomPanel
+          isOpen={true}
+          onToggle={vi.fn()}
+          activeTab="TERMINAL"
+          onTabChange={vi.fn()}
+          executionResult={null}
+          onClearOutput={vi.fn()}
+          diagnostics={mixedDiagnostics}
+          onSelectProblem={vi.fn()}
+          previewHtml="<h1>Hi</h1>"
+          onRefreshPreview={vi.fn()}
+          onRunTerminalCommand={onRunTerminalCommand}
+        />
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'run' }));
+      await waitFor(() => expect(screen.getByText('chip ok')).toBeTruthy());
+      fireEvent.click(screen.getByRole('button', { name: 'Copy Terminal Log' }));
+      await waitFor(() => expect(writeText).toHaveBeenCalled());
+
+      // PROBLEMS filter pills
+      rerender(
+        <BottomPanel
+          isOpen={true}
+          onToggle={vi.fn()}
+          activeTab="PROBLEMS"
+          onTabChange={vi.fn()}
+          executionResult={null}
+          onClearOutput={vi.fn()}
+          diagnostics={mixedDiagnostics}
+          onSelectProblem={vi.fn()}
+          previewHtml="<h1>Hi</h1>"
+          onRefreshPreview={vi.fn()}
+          onRunTerminalCommand={onRunTerminalCommand}
+        />
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'error' }));
+      expect(screen.getByText('Syntax error here')).toBeTruthy();
+      expect(screen.queryByText('Unused variable x')).toBeNull();
+
+      // PREVIEW viewport toggle
+      rerender(
+        <BottomPanel
+          isOpen={true}
+          onToggle={vi.fn()}
+          activeTab="PREVIEW"
+          onTabChange={vi.fn()}
+          executionResult={null}
+          onClearOutput={vi.fn()}
+          diagnostics={mixedDiagnostics}
+          onSelectProblem={vi.fn()}
+          previewHtml="<h1>Hi</h1>"
+          onRefreshPreview={vi.fn()}
+          onRunTerminalCommand={onRunTerminalCommand}
+        />
+      );
+      const mobileBtn = screen.getByRole('button', { name: 'Mobile Preview' });
+      fireEvent.click(mobileBtn);
+      expect(mobileBtn.getAttribute('aria-pressed')).toBe('true');
     });
   });
 });

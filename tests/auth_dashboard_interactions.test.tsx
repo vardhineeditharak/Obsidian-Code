@@ -276,6 +276,7 @@ describe('AuthPage, Dashboard, App Routing & UI Primitives Button/Feature Intera
       fireEvent.change(screen.getByLabelText('Full Name'), { target: { value: 'Alice' } });
       fireEvent.change(screen.getByLabelText('Email Address'), { target: { value: 'alice@test.dev' } });
       fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'short' } });
+      expect(screen.getByText('Needs 8+ chars')).toBeTruthy();
       fireEvent.click(screen.getByRole('button', { name: /Get Started/i }));
 
       expect(screen.getByRole('alert').textContent).toContain('at least 8 characters');
@@ -285,7 +286,8 @@ describe('AuthPage, Dashboard, App Routing & UI Primitives Button/Feature Intera
       mockSignUpCreate.mockResolvedValueOnce({ status: 'missing_requirements' });
       mockPrepareEmailVerification.mockResolvedValue(undefined);
 
-      fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'LongEnoughPass99' } });
+      fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'LongEnoughPass99!' } });
+      expect(screen.getByText('Strong')).toBeTruthy();
       fireEvent.click(screen.getByRole('button', { name: /Get Started/i }));
 
       await waitFor(() => {
@@ -426,6 +428,62 @@ describe('AuthPage, Dashboard, App Routing & UI Primitives Button/Feature Intera
       // Sign out button
       fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));
       expect(onLogout).toHaveBeenCalledTimes(1);
+    });
+
+    it('supports sort/view toggles, keyboard / filter shortcut, non-owner Shared badge, and clipboard Paste invite button', async () => {
+      const readText = vi.fn().mockResolvedValue('https://obsidian.dev/join/tok-clip');
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: { readText },
+      });
+
+      const mixedProjects: Project[] = [
+        ...sampleProjects,
+        {
+          _id: 'p-shared',
+          name: 'Beta Shared',
+          description: 'Team repo owned by another user',
+          ownerId: 'u-other',
+          createdAt: '2026-11-10T00:00:00.000Z',
+          updatedAt: '2026-11-25T00:00:00.000Z',
+        },
+      ];
+      mockApi.getProjects.mockResolvedValue(mixedProjects);
+      mockApi.acceptInvitation.mockResolvedValue({
+        projectId: 'p-shared',
+        role: 'editor',
+        message: 'Joined',
+      });
+
+      const onOpenProject = vi.fn();
+      render(<Dashboard user={sampleUser} onOpenProject={onOpenProject} onLogout={vi.fn()} />);
+
+      await screen.findByText('Beta Shared');
+
+      // Shared project hides Delete button, while owned projects keep theirs
+      expect(screen.queryByRole('button', { name: 'Delete project Beta Shared' })).toBeNull();
+      expect(screen.getByRole('button', { name: 'Delete project Realtime CRDT' })).toBeTruthy();
+
+      // Switch sort to Name and view mode to List (persisted to localStorage)
+      fireEvent.click(screen.getByRole('button', { name: 'Name' }));
+      expect(localStorage.getItem('obsidian.layout.dashboardSort')).toBe('name');
+      fireEvent.click(screen.getByRole('button', { name: 'List view' }));
+      expect(localStorage.getItem('obsidian.layout.dashboardView')).toBe('list');
+      fireEvent.click(screen.getByRole('button', { name: 'Open project Beta Shared' }));
+      expect(onOpenProject).toHaveBeenCalledWith('p-shared');
+
+      // Keyboard '/' focuses project filter
+      fireEvent.keyDown(window, { key: '/' });
+      expect(document.activeElement).toBe(screen.getByLabelText('Filter projects'));
+
+      // Paste button inside Join Workspace modal
+      fireEvent.click(screen.getByRole('button', { name: /Join with invite/i }));
+      fireEvent.click(screen.getByRole('button', { name: 'Paste invite from clipboard' }));
+      await waitFor(() => {
+        expect((screen.getByLabelText('Invitation Link or Token') as HTMLInputElement).value).toBe(
+          'https://obsidian.dev/join/tok-clip'
+        );
+      });
     });
   });
 

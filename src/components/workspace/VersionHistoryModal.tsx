@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { History, RotateCcw, Clock, User as UserIcon } from 'lucide-react';
+import { History, RotateCcw, Clock, User as UserIcon, Plus, Columns2 } from 'lucide-react';
 import { DiffEditor, DiffBeforeMount, DiffOnMount } from '@monaco-editor/react';
 import { VersionCheckpoint, ProjectFile, ProjectRole } from '../../lib/types';
 import { api } from '../../lib/api';
@@ -21,6 +21,7 @@ export interface VersionHistoryModalProps {
   onRestoreContent: (fileId: string, restoredContent: string) => void;
   onRestoreVersion?: (version: VersionCheckpoint) => Promise<void>;
   getFileContent?: (fileId: string) => string;
+  onCreateCheckpoint?: () => void;
 }
 
 function formatRelativeTime(dateInput: string | number | Date): string {
@@ -50,6 +51,7 @@ export const VersionHistoryModal: React.FC<VersionHistoryModalProps> = ({
   onRestoreContent,
   onRestoreVersion,
   getFileContent,
+  onCreateCheckpoint,
 }) => {
   const [versions, setVersions] = useState<VersionCheckpoint[]>([]);
   const [selectedVersion, setSelectedVersion] = useState<VersionCheckpoint | null>(null);
@@ -57,6 +59,7 @@ export const VersionHistoryModal: React.FC<VersionHistoryModalProps> = ({
   const [loading, setLoading] = useState(false);
   const [restoring, setRestoring] = useState(false);
   const [showConfirmRestore, setShowConfirmRestore] = useState(false);
+  const [renderSideBySide, setRenderSideBySide] = useState(true);
 
   const loadVersions = useCallback(async () => {
     setLoading(true);
@@ -184,10 +187,22 @@ export const VersionHistoryModal: React.FC<VersionHistoryModalProps> = ({
       <div className="flex-1 flex flex-col sm:flex-row overflow-hidden min-h-0">
         {/* Left Checkpoint List Drawer */}
         <div className="w-full sm:w-72 md:w-80 max-h-48 sm:max-h-none border-b sm:border-b-0 sm:border-r border-(--border-subtle) bg-parchment/70 flex flex-col shrink-0">
-          <div className="h-11 px-3.5 border-b border-(--border-subtle) flex items-center">
+          <div className="h-11 px-3.5 border-b border-(--border-subtle) flex items-center justify-between">
             <span className="text-eyebrow tabular-nums">
               Checkpoints ({versions.length})
             </span>
+            {onCreateCheckpoint && userRole !== 'viewer' && (
+              <button
+                type="button"
+                onClick={onCreateCheckpoint}
+                aria-label="Save new checkpoint"
+                title="Save New Checkpoint"
+                className="btn-secondary min-h-0 h-6.5 px-2 text-[11px] flex items-center gap-1"
+              >
+                <Plus className="w-3 h-3" />
+                <span>Save</span>
+              </button>
+            )}
           </div>
 
           <div className="flex-1 overflow-y-auto p-2.5 space-y-1.5">
@@ -267,10 +282,21 @@ export const VersionHistoryModal: React.FC<VersionHistoryModalProps> = ({
               </select>
             </div>
 
-            <div className="flex items-center gap-4 shrink-0">
-              <span className="text-mist font-sans text-[11.5px] hidden md:inline">
+            <div className="flex items-center gap-2.5 shrink-0">
+              <span className="text-mist font-sans text-[11.5px] hidden lg:inline">
                 Original (Checkpoint) ⟷ Modified (Current)
               </span>
+              <button
+                type="button"
+                onClick={() => setRenderSideBySide((prev) => !prev)}
+                aria-pressed={renderSideBySide}
+                aria-label={renderSideBySide ? 'Switch to inline diff' : 'Switch to side-by-side diff'}
+                title={renderSideBySide ? 'Inline Diff' : 'Side-by-Side Diff'}
+                className="btn-secondary min-h-0 h-7 px-2.5 text-[11.5px] flex items-center gap-1.5"
+              >
+                <Columns2 className="w-3 h-3" />
+                <span className="hidden sm:inline">{renderSideBySide ? 'Side by Side' : 'Inline'}</span>
+              </button>
               {selectedVersion && (
                 <button
                   type="button"
@@ -303,7 +329,7 @@ export const VersionHistoryModal: React.FC<VersionHistoryModalProps> = ({
               keepCurrentModifiedModel={true}
               options={{
                 readOnly: true,
-                renderSideBySide: true,
+                renderSideBySide,
                 minimap: { enabled: false },
                 fontSize: editorOptions.fontSize,
                 fontFamily: editorOptions.fontFamily,
