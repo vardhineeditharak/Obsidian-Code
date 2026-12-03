@@ -149,7 +149,7 @@ main/
 
 ### API & WebSocket Endpoints
 
-- **Health**: `GET /healthz`
+- **Health & DB Monitor**: `GET /healthz`, `GET /healthz/db`
 - **Auth (`/api/auth`)**: `/register`, `/login`, `/logout`, `/me`, `/clerk-sync`, `/oauth/providers`, `/github`, `/github/callback`
 - **Projects (`/api/projects`)**: `GET/POST /`, `GET/PATCH/DELETE /:projectId`, `PATCH/DELETE /:projectId/members/:userId`
 - **Files**: `GET/POST /api/projects/:projectId/files`, `PATCH/DELETE /api/files/:fileId`
@@ -157,6 +157,14 @@ main/
 - **Invitations**: `POST /api/projects/:projectId/invitations`, `POST /api/invitations/:token/accept`
 - **Execution (`/api/execute`)**: `GET /runtimes`, `POST /` (JWT-authenticated with sliding-window rate limiting)
 - **WebSocket**: Upgrade handled at `/ws` and `/obsidian-project-*` with JWT verification and room-level RBAC
+
+### Monitoring MongoDB Atlas with Better Stack
+
+To prevent MongoDB Atlas Free Tier (`M0`) clusters from pausing due to inactivity, point a **Better Stack Uptime HTTP / Keyword monitor** at your deployed server's strict database endpoint:
+
+1. **Monitor URL**: `https://<your-deployed-host>/healthz/db`
+2. **Expected status / keyword**: HTTP `200` and response body contains `"status":"ok"` (returns `503` whenever Atlas is disconnected, including non-production fallback mode)
+3. **Request behavior**: Every check sets `Cache-Control: no-store`, reconnects if needed, and runs a lightweight MongoDB `admin().ping()` + `listCollections()` probe so Atlas stays active.
 
 ---
 

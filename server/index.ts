@@ -4,7 +4,8 @@ import express, { Request, Response, NextFunction } from 'express';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import { config } from './config';
-import { connectDB, disconnectDB, pingDB } from './db';
+import { connectDB, disconnectDB } from './db';
+import { healthRoutes } from './routes/healthRoutes';
 import { authRoutes } from './routes/authRoutes';
 import { projectRoutes } from './routes/projectRoutes';
 import { fileRoutes } from './routes/fileRoutes';
@@ -62,18 +63,8 @@ app.use(
   })
 );
 
-// Health Check Endpoint
-app.get('/healthz', async (_req: Request, res: Response) => {
-  const dbStatus = await pingDB();
-  const isHealthy = dbStatus.connected || config.NODE_ENV !== 'production';
-  return res.status(isHealthy ? 200 : 503).json({
-    status: dbStatus.connected ? 'ok' : 'degraded',
-    service: 'Obsidian Code',
-    uptime: Math.round(process.uptime()),
-    timestamp: new Date().toISOString(),
-    database: dbStatus,
-  });
-});
+// Health Check & Monitor Endpoints (/healthz, /healthz/db)
+app.use(healthRoutes);
 
 // REST API Endpoints
 app.use('/api/auth', authRoutes);
@@ -154,6 +145,7 @@ async function start(): Promise<void> {
     console.log(`  Obsidian Code Server running on http://${HOST}:${PORT}`);
     console.log(`  WebSocket Yjs Endpoint on ws://${HOST}:${PORT}/ws`);
     console.log(`  Health Check: http://${HOST}:${PORT}/healthz`);
+    console.log(`  DB Monitor:   http://${HOST}:${PORT}/healthz/db`);
     console.log('===============================================');
   });
 }

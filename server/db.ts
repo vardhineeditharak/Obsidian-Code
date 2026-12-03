@@ -90,12 +90,21 @@ export function getDBStatus(): { status: string; connected: boolean; host?: stri
   };
 }
 
-export async function pingDB(): Promise<{
+export interface PingDBOptions {
+  reconnectIfDisconnected?: boolean;
+  touchActivity?: boolean;
+}
+
+export async function pingDB(options?: PingDBOptions): Promise<{
   status: string;
   connected: boolean;
   host?: string;
   latencyMs?: number;
 }> {
+  if (options?.reconnectIfDisconnected && mongoose.connection.readyState !== 1) {
+    await connectDB();
+  }
+
   const statusObj: {
     status: string;
     connected: boolean;
@@ -103,10 +112,19 @@ export async function pingDB(): Promise<{
     latencyMs?: number;
   } = getDBStatus();
 
-  if (statusObj.connected && mongoose.connection.db) {
+  if (statusObj.connected) {
+    if (!mongoose.connection.db) {
+      statusObj.status = 'disconnected';
+      statusObj.connected = false;
+      return statusObj;
+    }
+
     try {
       const start = Date.now();
       await mongoose.connection.db.admin().ping();
+      if (options?.touchActivity && typeof mongoose.connection.db.listCollections === 'function') {
+        await mongoose.connection.db.listCollections({}, { nameOnly: true }).toArray();
+      }
       statusObj.latencyMs = Date.now() - start;
     } catch {
       statusObj.status = 'error';
