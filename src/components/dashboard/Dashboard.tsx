@@ -255,6 +255,7 @@ export function Dashboard({
       return;
     }
     lastAutoJoinedTokenRef.current = initialInviteToken;
+    pasteReadIdRef.current += 1;
     setInviteToken(initialInviteToken);
     setShowJoinModal(true);
     executeJoin(initialInviteToken);

@@ -616,6 +616,15 @@ describe('Workspace Modals & Full WorkspacePage Feature/Button Interactions', ()
       expect((screen.getByRole('button', { name: 'Running Code' }) as HTMLButtonElement).disabled).toBe(true);
       fireEvent.click(runBottomBtn);
       expect(mockApi.executeCode.mock.calls.length).toBe(callsBeforePending + 1);
+
+      // Terminal run cannot start a second execution while Run Active File is pending
+      fireEvent.click(screen.getByRole('tab', { name: 'TERMINAL' }));
+      const termInput = screen.getByLabelText('Terminal command') as HTMLInputElement;
+      fireEvent.change(termInput, { target: { value: 'run' } });
+      fireEvent.submit(termInput.closest('form')!);
+      expect(await screen.findByText(/Another execution is already in progress/)).toBeTruthy();
+      expect(mockApi.executeCode.mock.calls.length).toBe(callsBeforePending + 1);
+
       resolvePendingRun({
         stdout: ['done'],
         stderr: [],
@@ -624,7 +633,25 @@ describe('Workspace Modals & Full WorkspacePage Feature/Button Interactions', ()
         executionTimeMs: 4,
         timestamp: new Date().toISOString(),
       });
+      fireEvent.click(screen.getByRole('tab', { name: 'OUTPUT' }));
       await screen.findByText('done');
+
+      // Terminal command acquires shared execution ownership and releases on error in finally
+      let rejectTerminalRun!: (err: Error) => void;
+      mockApi.executeCode.mockImplementationOnce(
+        () =>
+          new Promise((_resolve, reject) => {
+            rejectTerminalRun = reject;
+          })
+      );
+      fireEvent.click(screen.getByRole('tab', { name: 'TERMINAL' }));
+      const termInputAfter = screen.getByLabelText('Terminal command') as HTMLInputElement;
+      fireEvent.change(termInputAfter, { target: { value: 'run' } });
+      fireEvent.submit(termInputAfter.closest('form')!);
+      expect((screen.getByRole('button', { name: 'Running Code' }) as HTMLButtonElement).disabled).toBe(true);
+      rejectTerminalRun(new Error('Terminal sandbox boom'));
+      expect(await screen.findByText(/Execution failed: Terminal sandbox boom/)).toBeTruthy();
+      expect((screen.getByRole('button', { name: 'Execute Code (Sandbox)' }) as HTMLButtonElement).disabled).toBe(false);
     });
   });
 });

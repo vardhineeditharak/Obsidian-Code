@@ -144,6 +144,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
   const [isAudioMuted, setIsAudioMuted] = useState(sound.getMuted());
 
   const diagTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isExecutingRef = useRef(false);
   const quickOpenItemRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
   // Fresh state refs for event listeners and background timers
@@ -775,7 +776,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
 
   // Code Execution Sandbox
   const handleRunCode = async () => {
-    if (isRunningCode) return;
+    if (isExecutingRef.current) return;
     if (userRole === 'viewer') {
       notify.permissionDenied('execute code');
       return;
@@ -785,6 +786,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
     if (!file) return;
 
     const lang = detectLanguage(file.name) || file.language || 'plaintext';
+    isExecutingRef.current = true;
     setIsRunningCode(true);
     notify.executionStarted();
     try {
@@ -804,6 +806,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
       sound.executionFailed();
       notify.executionFailed(err instanceof Error ? err.message : 'Execution error');
     } finally {
+      isExecutingRef.current = false;
       setIsRunningCode(false);
     }
   };
@@ -865,12 +868,23 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
       }
     }
 
+    if (isExecutingRef.current) {
+      throw new Error('Another execution is already in progress.');
+    }
+
     const codeToRun = getLiveFileContent(targetFile._id);
-    const result = await api.executeCode(codeToRun, targetLang, targetFile.name);
-    setExecutionResult(result);
-    if (result.error) sound.executionFailed();
-    else sound.executionSuccess();
-    return result;
+    isExecutingRef.current = true;
+    setIsRunningCode(true);
+    try {
+      const result = await api.executeCode(codeToRun, targetLang, targetFile.name);
+      setExecutionResult(result);
+      if (result.error) sound.executionFailed();
+      else sound.executionSuccess();
+      return result;
+    } finally {
+      isExecutingRef.current = false;
+      setIsRunningCode(false);
+    }
   };
 
   // Live snapshot collector across active file and open CRDT sessions

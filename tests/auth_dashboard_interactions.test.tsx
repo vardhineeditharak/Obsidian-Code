@@ -542,6 +542,45 @@ describe('AuthPage, Dashboard, App Routing & UI Primitives Button/Feature Intera
       await Promise.resolve();
       expect((screen.getByLabelText('Invitation Link or Token') as HTMLInputElement).value).toBe('');
     });
+
+    it('invalidates a pending clipboard read when initialInviteToken updates programmatically while modal is open', async () => {
+      mockApi.getProjects.mockResolvedValue([sampleProjects[0]]);
+      let resolvePendingClip!: (val: string) => void;
+      const readText = vi.fn().mockImplementation(
+        () =>
+          new Promise<string>((resolve) => {
+            resolvePendingClip = resolve;
+          })
+      );
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: { readText },
+      });
+      mockApi.acceptInvitation.mockImplementation(() => new Promise(() => {}));
+
+      const { rerender } = render(
+        <Dashboard user={sampleUser} onOpenProject={vi.fn()} onLogout={vi.fn()} />
+      );
+
+      await screen.findByText('Realtime CRDT');
+      fireEvent.click(screen.getByRole('button', { name: /Join with invite/i }));
+      fireEvent.click(screen.getByRole('button', { name: 'Paste invite from clipboard' }));
+
+      rerender(
+        <Dashboard
+          user={sampleUser}
+          initialInviteToken="auto-invite-tok"
+          onOpenProject={vi.fn()}
+          onLogout={vi.fn()}
+        />
+      );
+
+      resolvePendingClip('https://obsidian.dev/join/stale-after-initial');
+      await Promise.resolve();
+      expect((screen.getByLabelText('Invitation Link or Token') as HTMLInputElement).value).toBe(
+        'auto-invite-tok'
+      );
+    });
   });
 
   describe('App Routing, Clerk Sync & Error Recovery', () => {
