@@ -28,6 +28,7 @@ export interface BottomPanelProps {
   activeFileName?: string;
   onRunCode?: () => void;
   canRunCode?: boolean;
+  isRunningCode?: boolean;
 }
 
 const KNOWN_TERMINAL_LANGS = new Set([
@@ -66,6 +67,7 @@ export const BottomPanel: React.FC<BottomPanelProps> = ({
   activeLanguage = 'javascript',
   onRunCode,
   canRunCode = true,
+  isRunningCode = false,
 }) => {
   const [termInput, setTermInput] = useState('');
   const [terminalLog, setTerminalLog] = useState<TerminalLine[]>([
@@ -246,13 +248,11 @@ export const BottomPanel: React.FC<BottomPanelProps> = ({
 
   const handleCopyOutput = async () => {
     if (!executionResult) return;
-    const text = [
-      ...executionResult.stdout,
-      ...executionResult.stderr,
-      executionResult.error ? `Error: ${executionResult.error}` : '',
-    ]
-      .filter(Boolean)
-      .join('\n');
+    const lines = [...executionResult.stdout, ...executionResult.stderr];
+    if (executionResult.error) {
+      lines.push(`Error: ${executionResult.error}`);
+    }
+    const text = lines.join('\n');
     try {
       if (navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(text);
@@ -489,7 +489,8 @@ export const BottomPanel: React.FC<BottomPanelProps> = ({
                     <button
                       type="button"
                       onClick={onRunCode}
-                      className="btn-secondary min-h-0 h-7 px-2.5 text-[11.5px] font-sans"
+                      disabled={isRunningCode}
+                      className="btn-secondary min-h-0 h-7 px-2.5 text-[11.5px] font-sans disabled:opacity-40 disabled:cursor-not-allowed"
                     >
                       <Play className="w-3 h-3 text-amber" />
                       <span>Run Active File</span>

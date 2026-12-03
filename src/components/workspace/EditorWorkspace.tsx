@@ -1173,6 +1173,7 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
                       options={{
                         ...splitEditorOptions,
                         readOnly: isViewer,
+                        wordWrap: wordWrap ? 'on' : 'off',
                       }}
                       keepCurrentModel={true}
                       onMount={handleSplitEditorMount}

@@ -582,6 +582,49 @@ describe('Workspace Modals & Full WorkspacePage Feature/Button Interactions', ()
       // StatusBar Problems button opens PROBLEMS tab
       fireEvent.click(screen.getByRole('button', { name: /Click to open Problems panel/i }));
       expect(screen.getByText(/0 Errors/i)).toBeTruthy();
+
+      // Quick Open scrolls highlighted row using nearest-edge behavior on ArrowDown
+      const originalScrollIntoView = Element.prototype.scrollIntoView;
+      const scrollSpy = vi.fn();
+      Element.prototype.scrollIntoView = scrollSpy;
+      try {
+        fireEvent.keyDown(window, { key: 'p', ctrlKey: true });
+        const qoDialog = await screen.findByRole('dialog');
+        const qoInput = within(qoDialog).getByLabelText('Filter files by name');
+        scrollSpy.mockClear();
+        fireEvent.keyDown(qoInput, { key: 'ArrowDown' });
+        expect(scrollSpy).toHaveBeenCalledWith({ block: 'nearest' });
+        fireEvent.keyDown(window, { key: 'Escape' });
+      } finally {
+        Element.prototype.scrollIntoView = originalScrollIntoView;
+      }
+
+      // BottomPanel Run Active File disables while execution is pending and prevents repeat triggers
+      let resolvePendingRun!: (val: any) => void;
+      mockApi.executeCode.mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            resolvePendingRun = resolve;
+          })
+      );
+      fireEvent.click(screen.getByRole('tab', { name: 'OUTPUT' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Clear Output' }));
+      const runBottomBtn = screen.getByRole('button', { name: 'Run Active File' }) as HTMLButtonElement;
+      const callsBeforePending = mockApi.executeCode.mock.calls.length;
+      fireEvent.click(runBottomBtn);
+      expect(runBottomBtn.disabled).toBe(true);
+      expect((screen.getByRole('button', { name: 'Running Code' }) as HTMLButtonElement).disabled).toBe(true);
+      fireEvent.click(runBottomBtn);
+      expect(mockApi.executeCode.mock.calls.length).toBe(callsBeforePending + 1);
+      resolvePendingRun({
+        stdout: ['done'],
+        stderr: [],
+        exitCode: 0,
+        language: 'javascript',
+        executionTimeMs: 4,
+        timestamp: new Date().toISOString(),
+      });
+      await screen.findByText('done');
     });
   });
 });

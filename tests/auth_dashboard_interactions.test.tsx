@@ -485,6 +485,63 @@ describe('AuthPage, Dashboard, App Routing & UI Primitives Button/Feature Intera
         );
       });
     });
+
+    it('renders layout view toggle for a single project while keeping filter and sort hidden, and ignores stale clipboard paste reads', async () => {
+      mockApi.getProjects.mockResolvedValue([sampleProjects[0]]);
+
+      let resolveFirstClip!: (val: string) => void;
+      let resolveSecondClip!: (val: string) => void;
+      const readText = vi
+        .fn()
+        .mockImplementationOnce(
+          () =>
+            new Promise<string>((resolve) => {
+              resolveFirstClip = resolve;
+            })
+        )
+        .mockImplementationOnce(
+          () =>
+            new Promise<string>((resolve) => {
+              resolveSecondClip = resolve;
+            })
+        );
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: { readText },
+      });
+
+      render(<Dashboard user={sampleUser} onOpenProject={vi.fn()} onLogout={vi.fn()} />);
+
+      await screen.findByText('Realtime CRDT');
+
+      // Layout view toggle is shown for 1 project, while Filter and Sort stay hidden
+      expect(screen.getByRole('group', { name: 'Project layout view' })).toBeTruthy();
+      expect(screen.queryByLabelText('Filter projects')).toBeNull();
+      expect(screen.queryByRole('group', { name: 'Sort projects' })).toBeNull();
+
+      // Switch view on single project
+      const listViewBtn = screen.getByRole('button', { name: 'List view' });
+      fireEvent.click(listViewBtn);
+      expect(listViewBtn.getAttribute('aria-pressed')).toBe('true');
+
+      // Pending clipboard paste is invalidated if user types before it resolves
+      fireEvent.click(screen.getByRole('button', { name: /Join with invite/i }));
+      fireEvent.click(screen.getByRole('button', { name: 'Paste invite from clipboard' }));
+      const tokenInput = screen.getByLabelText('Invitation Link or Token') as HTMLInputElement;
+      fireEvent.change(tokenInput, { target: { value: 'manual-token-entry' } });
+      resolveFirstClip('https://obsidian.dev/join/stale-clip-1');
+      await Promise.resolve();
+      expect(tokenInput.value).toBe('manual-token-entry');
+
+      // Pending clipboard paste is invalidated when modal closes and reopens
+      fireEvent.change(tokenInput, { target: { value: '' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Paste invite from clipboard' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+      fireEvent.click(screen.getByRole('button', { name: /Join with invite/i }));
+      resolveSecondClip('https://obsidian.dev/join/stale-clip-2');
+      await Promise.resolve();
+      expect((screen.getByLabelText('Invitation Link or Token') as HTMLInputElement).value).toBe('');
+    });
   });
 
   describe('App Routing, Clerk Sync & Error Recovery', () => {

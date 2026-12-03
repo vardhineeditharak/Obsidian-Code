@@ -144,6 +144,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
   const [isAudioMuted, setIsAudioMuted] = useState(sound.getMuted());
 
   const diagTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const quickOpenItemRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
   // Fresh state refs for event listeners and background timers
   const userRoleRef = useRef<ProjectRole>(userRole);
@@ -774,6 +775,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
 
   // Code Execution Sandbox
   const handleRunCode = async () => {
+    if (isRunningCode) return;
     if (userRole === 'viewer') {
       notify.permissionDenied('execute code');
       return;
@@ -1140,6 +1142,14 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
     return output;
   }, [files, activeFileId, activeContent, projectId]);
 
+  useEffect(() => {
+    if (!showQuickOpen) return;
+    const activeRow = quickOpenItemRefs.current[quickOpenIndex];
+    if (activeRow && typeof activeRow.scrollIntoView === 'function') {
+      activeRow.scrollIntoView({ block: 'nearest' });
+    }
+  }, [showQuickOpen, quickOpenIndex]);
+
   if (loadError && !project) {
     return (
       <div className="h-screen w-screen flex flex-col items-center justify-center bg-parchment text-ink p-6 gap-4">
@@ -1312,6 +1322,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
             activeFileName={activeFile?.name}
             onRunCode={handleRunCode}
             canRunCode={userRole !== 'viewer'}
+            isRunningCode={isRunningCode}
           />
         </div>
       </div>
@@ -1469,6 +1480,9 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
               return (
                 <button
                   key={file._id}
+                  ref={(el) => {
+                    quickOpenItemRefs.current[idx] = el;
+                  }}
                   type="button"
                   onMouseEnter={() => setQuickOpenIndex(idx)}
                   onClick={() => {

@@ -41,7 +41,7 @@ vi.mock('../src/lib/monacoCompletions', () => ({
 }));
 
 vi.mock('@monaco-editor/react', () => ({
-  default: ({ onMount, beforeMount, language }: any) => {
+  default: ({ onMount, beforeMount, language, options }: any) => {
     React.useEffect(() => {
       const mockModel = {
         getValue: () => '// mock code',
@@ -84,7 +84,11 @@ vi.mock('@monaco-editor/react', () => ({
       beforeMount?.(mockMonaco);
       onMount?.(mockEditor, mockMonaco);
     }, []);
-    return React.createElement('div', { 'data-testid': `mock-monaco-${language}` }, `Editor:${language}`);
+    return React.createElement(
+      'div',
+      { 'data-testid': `mock-monaco-${language}`, 'data-wordwrap': options?.wordWrap },
+      `Editor:${language}`
+    );
   },
   Editor: () => null,
 }));
@@ -531,13 +535,21 @@ describe('Workspace Controls: Header, Sidebar, EditorWorkspace, BottomPanel & St
       fireEvent.click(screen.getByRole('button', { name: 'Copy file path' }));
       await waitFor(() => expect(writeText).toHaveBeenCalledWith('src/main.ts'));
 
-      // Toggle Word Wrap & Minimap
+      // Toggle Word Wrap & Minimap, then verify split editor mounts with persisted wordWrap
       const wrapBtn = screen.getByRole('button', { name: 'Toggle Word Wrap' });
       fireEvent.click(wrapBtn);
       expect(wrapBtn.getAttribute('aria-pressed')).toBe('false');
       const minimapBtn = screen.getByRole('button', { name: 'Toggle Minimap' });
       fireEvent.click(minimapBtn);
       expect(minimapBtn.getAttribute('aria-pressed')).toBe('false');
+
+      fireEvent.click(screen.getByRole('button', { name: 'Split Editor Right' }));
+      await waitFor(() => {
+        const editors = screen.getAllByTestId(/mock-monaco-/);
+        expect(editors).toHaveLength(2);
+        editors.forEach((ed) => expect(ed.getAttribute('data-wordwrap')).toBe('off'));
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Close Split Pane' }));
 
       // Empty state clickable actions
       rerender(
@@ -840,7 +852,38 @@ describe('Workspace Controls: Header, Sidebar, EditorWorkspace, BottomPanel & St
       fireEvent.click(screen.getByRole('button', { name: 'Ln 7, Col 3' }));
       expect(onOpenQuickOpen).toHaveBeenCalledTimes(1);
 
-      // Empty OUTPUT shows Run Active File button
+      // Copy Output preserves intentional blank lines in stdout & stderr and conditionally appends error
+      rerender(
+        <BottomPanel
+          isOpen={true}
+          onToggle={vi.fn()}
+          activeTab="OUTPUT"
+          onTabChange={vi.fn()}
+          executionResult={{
+            stdout: ['first line', '', 'third line'],
+            stderr: ['', 'warn line'],
+            error: 'boom',
+            exitCode: 1,
+            language: 'javascript',
+            executionTimeMs: 9,
+            timestamp: new Date().toISOString(),
+          }}
+          onClearOutput={vi.fn()}
+          diagnostics={mixedDiagnostics}
+          onSelectProblem={vi.fn()}
+          previewHtml="<h1>Hi</h1>"
+          onRefreshPreview={vi.fn()}
+          onRunTerminalCommand={onRunTerminalCommand}
+          onRunCode={onRunCode}
+          canRunCode={true}
+        />
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'Copy Output' }));
+      await waitFor(() =>
+        expect(writeText).toHaveBeenCalledWith('first line\n\nthird line\n\nwarn line\nError: boom')
+      );
+
+      // Empty OUTPUT shows Run Active File button disabled while isRunningCode=true
       rerender(
         <BottomPanel
           isOpen={true}
@@ -856,6 +899,31 @@ describe('Workspace Controls: Header, Sidebar, EditorWorkspace, BottomPanel & St
           onRunTerminalCommand={onRunTerminalCommand}
           onRunCode={onRunCode}
           canRunCode={true}
+          isRunningCode={true}
+        />
+      );
+      const disabledRunBtn = screen.getByRole('button', { name: 'Run Active File' }) as HTMLButtonElement;
+      expect(disabledRunBtn.disabled).toBe(true);
+      fireEvent.click(disabledRunBtn);
+      expect(onRunCode).not.toHaveBeenCalled();
+
+      // Empty OUTPUT shows Run Active File button enabled when not running
+      rerender(
+        <BottomPanel
+          isOpen={true}
+          onToggle={vi.fn()}
+          activeTab="OUTPUT"
+          onTabChange={vi.fn()}
+          executionResult={null}
+          onClearOutput={vi.fn()}
+          diagnostics={mixedDiagnostics}
+          onSelectProblem={vi.fn()}
+          previewHtml="<h1>Hi</h1>"
+          onRefreshPreview={vi.fn()}
+          onRunTerminalCommand={onRunTerminalCommand}
+          onRunCode={onRunCode}
+          canRunCode={true}
+          isRunningCode={false}
         />
       );
       fireEvent.click(screen.getByRole('button', { name: 'Run Active File' }));

@@ -148,6 +148,7 @@ export function Dashboard({
 
   const searchInputRef = useRef<HTMLInputElement>(null);
   const lastAutoJoinedTokenRef = useRef<string | null>(null);
+  const pasteReadIdRef = useRef(0);
 
   const updateSortBy = (next: DashboardSort) => {
     setSortBy(next);
@@ -178,6 +179,18 @@ export function Dashboard({
   useEffect(() => {
     loadProjects();
   }, [loadProjects]);
+
+  useEffect(() => {
+    if (!showJoinModal) {
+      pasteReadIdRef.current += 1;
+    }
+  }, [showJoinModal]);
+
+  useEffect(() => {
+    return () => {
+      pasteReadIdRef.current += 1;
+    };
+  }, []);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -309,20 +322,30 @@ export function Dashboard({
     }
   };
 
+  const closeJoinModal = () => {
+    pasteReadIdRef.current += 1;
+    setShowJoinModal(false);
+    setJoinError(null);
+  };
+
   const handlePasteInvite = async () => {
+    const readId = ++pasteReadIdRef.current;
     try {
       if (!navigator.clipboard?.readText) {
+        if (pasteReadIdRef.current !== readId) return;
         notify.info('Clipboard unavailable', 'Paste the invitation token manually.');
         return;
       }
       const clip = await navigator.clipboard.readText();
+      if (pasteReadIdRef.current !== readId) return;
       if (clip && clip.trim()) {
         setInviteToken(clip.trim());
-        if (joinError) setJoinError(null);
+        setJoinError(null);
       } else {
         notify.info('Clipboard is empty');
       }
     } catch {
+      if (pasteReadIdRef.current !== readId) return;
       notify.info('Clipboard access blocked', 'Press Ctrl+V to paste the invite link.');
     }
   };
@@ -444,74 +467,78 @@ export function Dashboard({
           </div>
         ) : (
           <>
-            {projects.length > 1 ? (
+            {projects.length > 0 && (
               <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-2.5 flex-1 min-w-[220px]">
-                  <div className="relative w-full max-w-xs">
-                    <Search className="w-3.5 h-3.5 text-ash absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                    <input
-                      ref={searchInputRef}
-                      type="text"
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                      placeholder="Filter projects..."
-                      aria-label="Filter projects"
-                      className="input-atelier w-full h-9 pl-9 pr-10 text-[13px] font-sans"
-                    />
-                    {searchQuery ? (
+                {projects.length > 1 && (
+                  <div className="flex items-center gap-2.5 flex-1 min-w-[220px]">
+                    <div className="relative w-full max-w-xs">
+                      <Search className="w-3.5 h-3.5 text-ash absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <input
+                        ref={searchInputRef}
+                        type="text"
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        placeholder="Filter projects..."
+                        aria-label="Filter projects"
+                        className="input-atelier w-full h-9 pl-9 pr-10 text-[13px] font-sans"
+                      />
+                      {searchQuery ? (
+                        <button
+                          type="button"
+                          onClick={() => setSearchQuery('')}
+                          aria-label="Clear project filter"
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-ash hover:text-ink cursor-pointer p-0.5 rounded"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      ) : (
+                        <kbd
+                          aria-hidden="true"
+                          className="kbd-cap absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none hidden sm:inline-flex"
+                        >
+                          /
+                        </kbd>
+                      )}
+                    </div>
+                    <span className="text-[12px] font-medium font-sans tabular-nums text-ash shrink-0">
+                      {filteredProjects.length} of {projects.length}
+                    </span>
+                  </div>
+                )}
+
+                <div className="flex items-center gap-2 shrink-0 ml-auto">
+                  {projects.length > 1 && (
+                    <div
+                      role="group"
+                      aria-label="Sort projects"
+                      className="flex items-center apple-segmented p-0.5 rounded-[8px] h-8"
+                    >
                       <button
                         type="button"
-                        onClick={() => setSearchQuery('')}
-                        aria-label="Clear project filter"
-                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-ash hover:text-ink cursor-pointer p-0.5 rounded"
+                        onClick={() => updateSortBy('recent')}
+                        aria-pressed={sortBy === 'recent'}
+                        title="Sort by recently updated"
+                        className={`px-2.5 h-full rounded-[6px] text-[11.5px] font-medium flex items-center gap-1 transition cursor-pointer ${
+                          sortBy === 'recent' ? 'apple-segment-active text-ink' : 'text-ash hover:text-ink'
+                        }`}
                       >
-                        <X className="w-3.5 h-3.5" />
+                        <Clock className="w-3 h-3" />
+                        <span>Recent</span>
                       </button>
-                    ) : (
-                      <kbd
-                        aria-hidden="true"
-                        className="kbd-cap absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none hidden sm:inline-flex"
+                      <button
+                        type="button"
+                        onClick={() => updateSortBy('name')}
+                        aria-pressed={sortBy === 'name'}
+                        title="Sort alphabetically"
+                        className={`px-2.5 h-full rounded-[6px] text-[11.5px] font-medium flex items-center gap-1 transition cursor-pointer ${
+                          sortBy === 'name' ? 'apple-segment-active text-ink' : 'text-ash hover:text-ink'
+                        }`}
                       >
-                        /
-                      </kbd>
-                    )}
-                  </div>
-                  <span className="text-[12px] font-medium font-sans tabular-nums text-ash shrink-0">
-                    {filteredProjects.length} of {projects.length}
-                  </span>
-                </div>
-
-                <div className="flex items-center gap-2 shrink-0">
-                  <div
-                    role="group"
-                    aria-label="Sort projects"
-                    className="flex items-center apple-segmented p-0.5 rounded-[8px] h-8"
-                  >
-                    <button
-                      type="button"
-                      onClick={() => updateSortBy('recent')}
-                      aria-pressed={sortBy === 'recent'}
-                      title="Sort by recently updated"
-                      className={`px-2.5 h-full rounded-[6px] text-[11.5px] font-medium flex items-center gap-1 transition cursor-pointer ${
-                        sortBy === 'recent' ? 'apple-segment-active text-ink' : 'text-ash hover:text-ink'
-                      }`}
-                    >
-                      <Clock className="w-3 h-3" />
-                      <span>Recent</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => updateSortBy('name')}
-                      aria-pressed={sortBy === 'name'}
-                      title="Sort alphabetically"
-                      className={`px-2.5 h-full rounded-[6px] text-[11.5px] font-medium flex items-center gap-1 transition cursor-pointer ${
-                        sortBy === 'name' ? 'apple-segment-active text-ink' : 'text-ash hover:text-ink'
-                      }`}
-                    >
-                      <ArrowDownAZ className="w-3 h-3" />
-                      <span>Name</span>
-                    </button>
-                  </div>
+                        <ArrowDownAZ className="w-3 h-3" />
+                        <span>Name</span>
+                      </button>
+                    </div>
+                  )}
 
                   <div
                     role="group"
@@ -545,7 +572,7 @@ export function Dashboard({
                   </div>
                 </div>
               </div>
-            ) : null}
+            )}
 
             {filteredProjects.length === 0 ? (
               <div className="flex flex-col items-center justify-center p-10 bg-bone border border-(--border-subtle) rounded-2xl text-center">
@@ -816,10 +843,7 @@ export function Dashboard({
 
       <Modal
         isOpen={showJoinModal}
-        onClose={() => {
-          setShowJoinModal(false);
-          setJoinError(null);
-        }}
+        onClose={closeJoinModal}
         maxWidth="max-w-md"
         title="Join Workspace"
       >
@@ -851,6 +875,7 @@ export function Dashboard({
                   placeholder="Paste token or link (e.g. 5a9b...)"
                   value={inviteToken}
                   onChange={(e) => {
+                    pasteReadIdRef.current += 1;
                     setInviteToken(e.target.value);
                     if (joinError) setJoinError(null);
                   }}
@@ -872,10 +897,7 @@ export function Dashboard({
             <div className="flex items-center justify-end gap-2.5 pt-3.5 border-t border-(--border-subtle)">
               <button
                 type="button"
-                onClick={() => {
-                  setShowJoinModal(false);
-                  setJoinError(null);
-                }}
+                onClick={closeJoinModal}
                 className="btn-ghost px-3 py-1.5 text-[13px]"
               >
                 Cancel
