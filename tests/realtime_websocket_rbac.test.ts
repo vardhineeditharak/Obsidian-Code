@@ -477,4 +477,118 @@ describe('Real-Time Yjs WebSocket Sync, Live RBAC & Project Events', () => {
       }
     });
   });
+
+  describe('Server-Authoritative Initial File Hydration (Multi-Browser Deduplication)', () => {
+    async function syncClientDoc(ws: WebSocket, clientDoc: Y.Doc): Promise<void> {
+      return new Promise<void>(async (resolve, reject) => {
+        const timer = setTimeout(() => reject(new Error('Timed out waiting for Yjs sync')), 2500);
+        ws.on('message', (data: Buffer) => {
+          const buf = new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
+          const decoder = decoding.createDecoder(buf);
+          const messageType = decoding.readVarUint(decoder);
+          if (messageType === 0) {
+            const subType = decoding.peekVarUint(decoder);
+            const responseEncoder = encoding.createEncoder();
+            encoding.writeVarUint(responseEncoder, 0);
+            syncProtocol.readSyncMessage(decoder, responseEncoder, clientDoc, ws);
+            if (encoding.length(responseEncoder) > 1 && ws.readyState === WebSocket.OPEN) {
+              ws.send(encoding.toUint8Array(responseEncoder));
+            }
+            if (subType === 1) {
+              clearTimeout(timer);
+              resolve();
+            }
+          }
+        });
+        ws.once('error', (err) => {
+          clearTimeout(timer);
+          reject(err);
+        });
+        await waitForOpen(ws);
+        const step1 = encoding.createEncoder();
+        encoding.writeVarUint(step1, 0);
+        syncProtocol.writeSyncStep1(step1, clientDoc);
+        ws.send(encoding.toUint8Array(step1));
+      });
+    }
+
+    it('hydrates stored file content once on server and avoids duplication when two accounts connect concurrently or sequentially', async () => {
+      const proj = await dbStore.createProject('Multi-Browser Seed Proj', ownerId);
+      const pid = String(proj._id);
+      await dbStore.addMember(pid, collabId, 'editor');
+
+      const file = await dbStore.createFile({
+        projectId: pid,
+        name: 'hello.txt',
+        path: 'hello.txt',
+        isFolder: false,
+        content: 'Hello\n World',
+      });
+      const fid = String(file._id);
+      const roomName = `obsidian-project-${pid}-file-${fid}`;
+
+      // No DocSnapshot exists yet before first WebSocket connection
+      expect(await dbStore.getDocSnapshot(pid, fid)).toBeNull();
+
+      const ownerDoc = new Y.Doc();
+      const editorDoc = new Y.Doc();
+      const thirdDoc = new Y.Doc();
+
+      const ownerWs = new WebSocket(`ws://127.0.0.1:${port}/ws/${roomName}?token=${ownerToken}`);
+      const editorWs = new WebSocket(`ws://127.0.0.1:${port}/ws/${roomName}?token=${collabToken}`);
+      let thirdWs: WebSocket | null = null;
+
+      try {
+        await Promise.all([syncClientDoc(ownerWs, ownerDoc), syncClientDoc(editorWs, editorDoc)]);
+
+        expect(ownerDoc.getText('content').toString()).toBe('Hello\n World');
+        expect(editorDoc.getText('content').toString()).toBe('Hello\n World');
+
+        const room = yjsServer.getRoom(roomName);
+        expect(room?.doc.getText('content').toString()).toBe('Hello\n World');
+
+        // A third client joining afterward also receives a single copy
+        thirdWs = new WebSocket(`ws://127.0.0.1:${port}/ws/${roomName}?token=${ownerToken}`);
+        await syncClientDoc(thirdWs, thirdDoc);
+        expect(thirdDoc.getText('content').toString()).toBe('Hello\n World');
+
+        const persistedSnap = await dbStore.getDocSnapshot(pid, fid);
+        expect(persistedSnap).not.toBeNull();
+      } finally {
+        ownerWs.close();
+        editorWs.close();
+        thirdWs?.close();
+        ownerDoc.destroy();
+        editorDoc.destroy();
+        thirdDoc.destroy();
+      }
+    });
+
+    it('delivers pre-existing file content when a viewer opens a snapshotless file before any editor connects', async () => {
+      const proj = await dbStore.createProject('Viewer First Open Proj', ownerId);
+      const pid = String(proj._id);
+      await dbStore.addMember(pid, viewerId, 'viewer');
+
+      const file = await dbStore.createFile({
+        projectId: pid,
+        name: 'readme.txt',
+        path: 'readme.txt',
+        isFolder: false,
+        content: 'Initial template content',
+      });
+      const fid = String(file._id);
+      const roomName = `obsidian-project-${pid}-file-${fid}`;
+
+      const viewerDoc = new Y.Doc();
+      const viewerWs = new WebSocket(`ws://127.0.0.1:${port}/ws/${roomName}?token=${viewerToken}`);
+
+      try {
+        await syncClientDoc(viewerWs, viewerDoc);
+        expect(viewerDoc.getText('content').toString()).toBe('Initial template content');
+      } finally {
+        viewerWs.close();
+        viewerDoc.destroy();
+      }
+    });
+  });
 });

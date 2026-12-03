@@ -1,7 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import * as Y from 'yjs';
 
 const wsProviderCalls: any[] = [];
 const webrtcProviderCalls: any[] = [];
+const wsSyncBehaviors = new Map<string, (doc: Y.Doc, provider: any) => void>();
 
 vi.mock('y-monaco', () => {
   return {
@@ -32,6 +34,10 @@ vi.mock('y-websocket', () => {
   return {
     WebsocketProvider: class MockWebsocketProvider {
       public awareness: any;
+      public synced = false;
+      public wsconnecting = false;
+      public shouldConnect = false;
+      private eventListeners = new Map<string, Set<(...args: any[]) => void>>();
       constructor(public serverUrl: string, public roomname: string, public doc: any, public opts: any) {
         wsProviderCalls.push({ serverUrl, roomname, opts });
         const states = new Map<number, any>();
@@ -52,10 +58,32 @@ vi.mock('y-websocket', () => {
           on: (_ev: string, fn: () => void) => listeners.add(fn),
           off: (_ev: string, fn: () => void) => listeners.delete(fn),
         };
+        const behavior = wsSyncBehaviors.get(roomname);
+        if (behavior) {
+          this.wsconnecting = true;
+          this.shouldConnect = true;
+          behavior(doc, this);
+        }
       }
-      on() {}
-      off() {}
-      destroy() {}
+      on(event: string, fn: (...args: any[]) => void) {
+        let set = this.eventListeners.get(event);
+        if (!set) {
+          set = new Set();
+          this.eventListeners.set(event, set);
+        }
+        set.add(fn);
+      }
+      off(event: string, fn: (...args: any[]) => void) {
+        this.eventListeners.get(event)?.delete(fn);
+      }
+      emit(event: string, args: any[]) {
+        this.eventListeners.get(event)?.forEach((fn) => fn(...args));
+      }
+      destroy() {
+        this.shouldConnect = false;
+        this.wsconnecting = false;
+        this.eventListeners.clear();
+      }
     },
   };
 });
@@ -120,6 +148,7 @@ describe('YjsDocManager Tab-Switch Isolation & Independent Split Panes', () => {
   beforeEach(() => {
     wsProviderCalls.length = 0;
     webrtcProviderCalls.length = 0;
+    wsSyncBehaviors.clear();
     docManager.setTransportMode('Hybrid');
   });
 
@@ -294,6 +323,88 @@ describe('YjsDocManager Tab-Switch Isolation & Independent Split Panes', () => {
 
     unsubscribe();
     docManager.destroySession(projectId, fileId);
+    expect(docManager.getSession(projectId, fileId)).toBeUndefined();
+  });
+
+  it('waits for initial WebSocket sync before fallback seeding so a second browser never duplicates content', async () => {
+    const projectId = 'proj-two-browser';
+    const fileId = 'hello.txt';
+    const roomKey = `obsidian-project-${projectId}-file-${fileId}`;
+
+    // Remote browser 1 already authored "Hello\n World" with its own clientID
+    const browser1Doc = new Y.Doc();
+    browser1Doc.getText('content').insert(0, 'Hello\n World');
+
+    wsSyncBehaviors.set(roomKey, (doc, provider) => {
+      setTimeout(() => {
+        Y.applyUpdate(doc, Y.encodeStateAsUpdate(browser1Doc));
+        provider.synced = true;
+        provider.wsconnecting = false;
+        provider.emit('sync', [true]);
+      }, 15);
+    });
+
+    const session = await docManager.getOrCreateSession(
+      projectId,
+      fileId,
+      'Hello\n World',
+      undefined,
+      false
+    );
+
+    expect(session.synced).toBe(true);
+    expect(session.ytext.toString()).toBe('Hello\n World');
+
+    // Syncing Browser 2's state back to Browser 1 must still converge without duplication
+    Y.applyUpdate(browser1Doc, Y.encodeStateAsUpdate(session.doc));
+    expect(browser1Doc.getText('content').toString()).toBe('Hello\n World');
+
+    docManager.destroySession(projectId, fileId);
+    browser1Doc.destroy();
+  });
+
+  it('trusts an intentionally empty synced server document instead of resurrecting stale initialContent', async () => {
+    const projectId = 'proj-empty-sync';
+    const fileId = 'cleared.txt';
+    const roomKey = `obsidian-project-${projectId}-file-${fileId}`;
+
+    wsSyncBehaviors.set(roomKey, (_doc, provider) => {
+      setTimeout(() => {
+        provider.synced = true;
+        provider.wsconnecting = false;
+        provider.emit('sync', [true]);
+      }, 10);
+    });
+
+    const session = await docManager.getOrCreateSession(
+      projectId,
+      fileId,
+      'stale REST content',
+      undefined,
+      false
+    );
+
+    expect(session.synced).toBe(true);
+    expect(session.ytext.toString()).toBe('');
+
+    docManager.destroySession(projectId, fileId);
+  });
+
+  it('aborts pending WebSocket initial sync immediately when destroySession is called', async () => {
+    const projectId = 'proj-abort-sync';
+    const fileId = 'stalled.txt';
+    const roomKey = `obsidian-project-${projectId}-file-${fileId}`;
+
+    wsSyncBehaviors.set(roomKey, () => {
+      // Never emits sync; simulates navigating away while connecting
+    });
+
+    const pending = docManager.getOrCreateSession(projectId, fileId, 'draft', undefined, false);
+    // Allow idbPersistence.whenSynced microtask to advance into waitForProviderInitialSync
+    await Promise.resolve();
+    docManager.destroySession(projectId, fileId);
+
+    await expect(pending).rejects.toThrow('Yjs session was disposed while it was being created.');
     expect(docManager.getSession(projectId, fileId)).toBeUndefined();
   });
 });

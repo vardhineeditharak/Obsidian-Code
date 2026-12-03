@@ -62,6 +62,7 @@ function readStoredAuthToken(): string {
 class YjsDocManager {
   private sessions = new Map<string, DocSession>();
   private pendingSessions = new Map<string, Promise<DocSession>>();
+  private pendingAborts = new Map<string, () => void>();
   private roomGenerations = new Map<string, number>();
   private bindings = new Map<string, MonacoBinding>();
   private secondaryBindings = new Map<string, MonacoBinding>();
@@ -124,6 +125,91 @@ class YjsDocManager {
     }
   }
 
+  private waitForProviderInitialSync(
+    roomKey: string,
+    wsProvider: WebsocketProvider,
+    generation: number,
+    timeoutMs: number = 4000
+  ): Promise<boolean> {
+    if (wsProvider.synced) {
+      return Promise.resolve(true);
+    }
+
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      return Promise.resolve(false);
+    }
+
+    // Only wait when the provider is actively attempting a socket connection; inert test mocks settle immediately.
+    const providerInternal = wsProvider as unknown as {
+      ws?: unknown;
+      wsconnecting?: boolean;
+      shouldConnect?: boolean;
+    };
+    const isAttemptingConnection = Boolean(
+      providerInternal.ws || providerInternal.wsconnecting || providerInternal.shouldConnect
+    );
+    if (!isAttemptingConnection) {
+      return Promise.resolve(false);
+    }
+
+    return new Promise<boolean>((resolve) => {
+      let settled = false;
+      let timer: ReturnType<typeof setTimeout> | null = null;
+      const untypedProvider = wsProvider as unknown as {
+        on: (ev: string, fn: (...args: unknown[]) => void) => void;
+        off: (ev: string, fn: (...args: unknown[]) => void) => void;
+      };
+
+      const finish = (synced: boolean) => {
+        if (settled) return;
+        settled = true;
+        if (timer) {
+          clearTimeout(timer);
+          timer = null;
+        }
+        wsProvider.off('sync', handleSync);
+        untypedProvider.off('connection-close', handleFailure);
+        untypedProvider.off('closed', handlePermanentClose);
+        if (this.pendingAborts.get(roomKey) === abort) {
+          this.pendingAborts.delete(roomKey);
+        }
+        resolve(synced);
+      };
+
+      const handleSync = (isSynced: boolean) => {
+        if (isSynced) {
+          finish(true);
+        }
+      };
+
+      const handleFailure = () => {
+        if ((wsProvider as unknown as { shouldConnect?: boolean }).shouldConnect === false) {
+          finish(false);
+        }
+      };
+
+      const handlePermanentClose = () => {
+        finish(false);
+      };
+
+      const abort = () => {
+        finish(false);
+      };
+
+      this.pendingAborts.set(roomKey, abort);
+      wsProvider.on('sync', handleSync);
+      untypedProvider.on('connection-close', handleFailure);
+      untypedProvider.on('closed', handlePermanentClose);
+
+      if ((this.roomGenerations.get(roomKey) ?? 0) !== generation || wsProvider.synced) {
+        finish(Boolean(wsProvider.synced));
+        return;
+      }
+
+      timer = setTimeout(() => finish(false), timeoutMs);
+    });
+  }
+
   private async createSessionInternal(
     roomKey: string,
     initialContent: string,
@@ -137,80 +223,106 @@ class YjsDocManager {
 
     // 1. Local-first persistence via IndexedDB
     const idbPersistence = new IndexeddbPersistence(roomKey, doc);
-    await idbPersistence.whenSynced;
-
-    if ((this.roomGenerations.get(roomKey) ?? 0) !== generation) {
-      idbPersistence.destroy();
-      doc.destroy();
-      throw new Error('Yjs session was disposed while it was being created.');
-    }
-
-    // Seed empty local document once before any MonacoBinding attaches
-    if (ytext.length === 0 && initialContent) {
-      doc.transact(() => {
-        ytext.insert(0, initialContent);
-      }, 'seed-initial-content');
-    }
-
-    onSyncStatusChange?.(true);
-
     let wsProvider: WebsocketProvider | null = null;
     const cleanups: (() => void)[] = [];
-    // WebRTC P2P is intentionally never attached to an authoritative project document:
-    // public signaling peers cannot be subjected to server-side RBAC, and their Yjs
-    // updates would be relayed to the server through the shared doc.
-    void allowP2P;
 
-    const isHttps = typeof window !== 'undefined' && window.location.protocol === 'https:';
-    const wsProto = isHttps ? 'wss:' : 'ws:';
-    const wsHost =
-      typeof window !== 'undefined'
-        ? `${wsProto}//${window.location.host}/ws`
-        : 'ws://localhost:5000/ws';
-
-    // 2. Authoritative WebSocket relay (all transport modes)
-    try {
-      wsProvider = new WebsocketProvider(wsHost, roomKey, doc, {
-        connect: true,
-        params: {
-          token: readStoredAuthToken(),
-        },
-      });
-
-      const statusHandler = ({ status }: { status: string }) => {
-        onSyncStatusChange?.(status === 'connected');
-      };
-      wsProvider.on('status', statusHandler);
-      cleanups.push(() => wsProvider?.off('status', statusHandler));
-    } catch (err) {
-      console.warn('Failed to connect to WebSocket relay:', err);
-    }
-
-    const awareness: Awareness | null = wsProvider?.awareness ?? null;
-
-    const session: DocSession = {
-      doc,
-      ytext,
-      lineAuthors,
-      wsProvider,
-      webrtcProvider: null,
-      awareness,
-      idbPersistence,
-      binding: null,
-      synced: true,
-      cleanups,
+    const disposeInFlight = () => {
+      cleanups.forEach((cleanup) => cleanup());
+      wsProvider?.destroy();
+      idbPersistence.destroy();
+      doc.destroy();
     };
 
-    if ((this.roomGenerations.get(roomKey) ?? 0) !== generation) {
-      session.cleanups.forEach((cleanup) => cleanup());
-      session.wsProvider?.destroy();
-      session.idbPersistence.destroy();
-      doc.destroy();
-      throw new Error('Yjs session was disposed while it was being created.');
-    }
+    try {
+      await idbPersistence.whenSynced;
 
-    this.sessions.set(roomKey, session);
-    return session;
+      if ((this.roomGenerations.get(roomKey) ?? 0) !== generation) {
+        throw new Error('Yjs session was disposed while it was being created.');
+      }
+
+      // WebRTC P2P is intentionally never attached to an authoritative project document:
+      // public signaling peers cannot be subjected to server-side RBAC, and their Yjs
+      // updates would be relayed to the server through the shared doc.
+      void allowP2P;
+
+      const isHttps = typeof window !== 'undefined' && window.location.protocol === 'https:';
+      const wsProto = isHttps ? 'wss:' : 'ws:';
+      const wsHost =
+        typeof window !== 'undefined'
+          ? `${wsProto}//${window.location.host}/ws`
+          : 'ws://localhost:5000/ws';
+
+      // 2. Authoritative WebSocket relay (connect before deciding on fallback seeding)
+      try {
+        wsProvider = new WebsocketProvider(wsHost, roomKey, doc, {
+          connect: true,
+          params: {
+            token: readStoredAuthToken(),
+          },
+        });
+
+        const statusHandler = ({ status }: { status: string }) => {
+          onSyncStatusChange?.(status === 'connected');
+        };
+        wsProvider.on('status', statusHandler);
+        cleanups.push(() => wsProvider?.off('status', statusHandler));
+      } catch (err) {
+        console.warn('Failed to connect to WebSocket relay:', err);
+      }
+
+      // When local IndexedDB is empty, wait for the server's initial Yjs sync before seeding
+      // initialContent; otherwise two browsers opening the same file generate two distinct
+      // clientID insertions at position 0 and merge duplicated text.
+      let syncedWithServer = false;
+      if (ytext.length === 0 && initialContent && wsProvider) {
+        syncedWithServer = await this.waitForProviderInitialSync(roomKey, wsProvider, generation);
+        if ((this.roomGenerations.get(roomKey) ?? 0) !== generation) {
+          throw new Error('Yjs session was disposed while it was being created.');
+        }
+      }
+
+      if (!syncedWithServer && ytext.length === 0 && initialContent) {
+        doc.transact(() => {
+          ytext.insert(0, initialContent);
+        }, 'seed-initial-content');
+      }
+
+      const awareness: Awareness | null = wsProvider?.awareness ?? null;
+
+      const session: DocSession = {
+        doc,
+        ytext,
+        lineAuthors,
+        wsProvider,
+        webrtcProvider: null,
+        awareness,
+        idbPersistence,
+        binding: null,
+        synced: Boolean(wsProvider?.synced || syncedWithServer || !wsProvider),
+        cleanups,
+      };
+
+      if (wsProvider) {
+        const syncHandler = (synced: boolean) => {
+          session.synced = synced;
+          onSyncStatusChange?.(synced);
+        };
+        wsProvider.on('sync', syncHandler);
+        cleanups.push(() => wsProvider?.off('sync', syncHandler));
+      }
+
+      onSyncStatusChange?.(session.synced);
+
+      if ((this.roomGenerations.get(roomKey) ?? 0) !== generation) {
+        throw new Error('Yjs session was disposed while it was being created.');
+      }
+
+      this.sessions.set(roomKey, session);
+      return session;
+    } catch (err) {
+      disposeInFlight();
+      throw err;
+    }
   }
 
   /**
@@ -468,6 +580,8 @@ class YjsDocManager {
     // Bump the generation even when creation is still in flight so it cannot become a
     // live, unowned session after this call returns.
     this.roomGenerations.set(roomKey, (this.roomGenerations.get(roomKey) ?? 0) + 1);
+    this.pendingAborts.get(roomKey)?.();
+    this.pendingAborts.delete(roomKey);
     this.pendingSessions.delete(roomKey);
 
     const session = this.sessions.get(roomKey);

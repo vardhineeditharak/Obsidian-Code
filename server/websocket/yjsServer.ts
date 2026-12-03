@@ -354,6 +354,20 @@ export class YjsWebSocketServer {
         const snap = await dbStore.getDocSnapshot(projectId, fileId);
         if (snap && snap.length > 0) {
           Y.applyUpdate(doc, new Uint8Array(snap));
+        } else {
+          // Hydrate from stored REST file content once on the server so concurrent browsers
+          // do not independently seed the same text under different Yjs client IDs.
+          const file = await dbStore.getFileById(fileId);
+          if (file && String(file.projectId) === projectId && !file.isFolder && file.content) {
+            doc.transact(() => {
+              doc.getText('content').insert(0, file.content!);
+            }, 'server-initial-seed');
+            await dbStore.saveDocSnapshot(
+              projectId,
+              fileId,
+              Buffer.from(Y.encodeStateAsUpdate(doc))
+            );
+          }
         }
       } catch (err) {
         console.warn('Could not hydrate doc snapshot:', err);
