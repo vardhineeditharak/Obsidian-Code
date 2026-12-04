@@ -32,7 +32,7 @@ export function ProjectCard({
           className="flex-1 min-w-0 px-4 py-3 text-left flex items-center justify-between gap-4 cursor-pointer rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-amber"
         >
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-8 h-8 rounded-lg bg-white/[0.045] border border-white/8 flex items-center justify-center text-ash group-hover:text-amber transition shrink-0">
+            <div className="w-8 h-8 rounded-lg bg-white/4.5 border border-white/8 flex items-center justify-center text-ash group-hover:text-amber transition shrink-0">
               <FolderOpen size={15} />
             </div>
             <div className="min-w-0">
@@ -94,7 +94,7 @@ export function ProjectCard({
         <div>
           <div className="flex items-start justify-between mb-3.5 pr-8">
             <div className="flex items-center gap-3 min-w-0">
-              <div className="w-9 h-9 rounded-[9px] bg-white/[0.045] border border-white/8 inset-glow flex items-center justify-center text-ash group-hover:text-amber transition shrink-0">
+              <div className="w-9 h-9 rounded-[9px] bg-white/4.5 border border-white/8 inset-glow flex items-center justify-center text-ash group-hover:text-amber transition shrink-0">
                 <FolderOpen size={15} />
               </div>
               <div className="min-w-0">
