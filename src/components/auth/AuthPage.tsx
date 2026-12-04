@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useSignIn, useSignUp } from '@clerk/react/legacy';
 import {
   AlertCircle,
+  ArrowLeft,
   ArrowRight,
   Check,
   Eye,
@@ -10,14 +11,11 @@ import {
   Lock,
   Mail,
   RotateCw,
-  ShieldCheck,
-  Terminal,
   User as UserIcon,
-  Users,
 } from 'lucide-react';
 import { notify } from '../../lib/notifications';
 import { sound } from '../../lib/audio/soundEngine';
-import { BrandMark } from '../ui/BrandMark';
+import { BrandMark, BrandWordmark } from '../ui/BrandMark';
 
 const GOOGLE_ICON = (
   <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
@@ -81,13 +79,15 @@ function getPasswordStrength(pw: string): { score: number; label: string; colorC
 
 export interface AuthPageProps {
   onAuthSuccess?: (user: unknown, token: string) => void;
+  initialMode?: 'login' | 'signup';
+  onBackToHome?: () => void;
 }
 
-export function AuthPage(_props: AuthPageProps) {
+export function AuthPage({ initialMode = 'login', onBackToHome }: AuthPageProps) {
   const { isLoaded: isSignInLoaded, signIn, setActive: setSignInActive } = useSignIn();
   const { isLoaded: isSignUpLoaded, signUp, setActive: setSignUpActive } = useSignUp();
 
-  const [isLogin, setIsLogin] = useState(true);
+  const [isLogin, setIsLogin] = useState(initialMode !== 'signup');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
@@ -98,6 +98,12 @@ export function AuthPage(_props: AuthPageProps) {
   const [verifying, setVerifying] = useState(false);
   const [verificationCode, setVerificationCode] = useState('');
   const [resending, setResending] = useState(false);
+
+  useEffect(() => {
+    setIsLogin(initialMode !== 'signup');
+    setError(null);
+    setVerifying(false);
+  }, [initialMode]);
 
   const switchMode = (login: boolean) => {
     setIsLogin(login);
@@ -269,34 +275,28 @@ export function AuthPage(_props: AuthPageProps) {
     <div className="h-dvh w-full overflow-y-auto bg-parchment bg-grid-surface p-4 sm:p-6 flex select-none relative transition-colors duration-150">
       <div className="m-auto w-full max-w-[440px] flex flex-col gap-4">
         <div className="w-full glass-modal rounded-2xl p-6 sm:p-8 relative overflow-hidden">
-          <div
-            className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-amber/60 to-transparent"
-            aria-hidden="true"
-          />
-          <div className="text-center mb-6">
-            <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-white/[0.04] border border-white/[0.09] inset-glow mb-3.5 shadow-[0_8px_24px_-8px_rgba(124,58,237,0.35)]">
-              <BrandMark className="w-9 h-9 text-ink" />
+          {onBackToHome ? (
+            <div className="mb-3">
+              <button
+                type="button"
+                onClick={onBackToHome}
+                className="btn-ghost px-2 py-1 text-[12px] -ml-2"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Back to overview</span>
+              </button>
             </div>
-            <h1 className="font-brand text-[26px] font-semibold tracking-[-0.025em] text-ink">
-              Obsidian Code
+          ) : null}
+          <div className="text-center mb-6">
+            <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-white/[0.04] border border-white/[0.08] mb-3">
+              <BrandMark className="w-8 h-8 text-ink" />
+            </div>
+            <h1 className="text-[32px] leading-[1.1] text-ink">
+              <BrandWordmark />
             </h1>
-            <p className="text-[13.5px] text-driftwood mt-1">
+            <p className="text-[13px] text-driftwood mt-1">
               Real-time team code editor
             </p>
-            <div className="mt-3.5 inline-flex flex-wrap items-center justify-center gap-2 text-[11px] font-sans text-ash">
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/[0.04] border border-white/[0.07]">
-                <Users className="w-3 h-3 text-amber" />
-                Yjs CRDT
-              </span>
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/[0.04] border border-white/[0.07]">
-                <Terminal className="w-3 h-3 text-verdant" />
-                Sandbox
-              </span>
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/[0.04] border border-white/[0.07]">
-                <ShieldCheck className="w-3 h-3 text-lavender" />
-                RBAC
-              </span>
-            </div>
           </div>
 
           {verifying ? (
@@ -549,7 +549,7 @@ export function AuthPage(_props: AuthPageProps) {
               <div className="mt-5 space-y-2.5">
                 <div className="flex items-center gap-3 mb-4" aria-hidden="true">
                   <div className="flex-1 h-px bg-white/10" />
-                  <span className="text-[11px] font-medium text-ash uppercase tracking-[0.06em] whitespace-nowrap">
+                  <span className="text-[12px] font-normal text-ash whitespace-nowrap">
                     or continue with
                   </span>
                   <div className="flex-1 h-px bg-white/10" />
