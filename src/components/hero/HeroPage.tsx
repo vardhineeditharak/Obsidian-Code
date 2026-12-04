@@ -11,6 +11,7 @@ import {
   Terminal,
 } from 'lucide-react';
 import { BrandMark, BrandWordmark } from '../ui/BrandMark';
+import { ObsidianBackground } from '../ui/ObsidianBackground';
 import { ConvergenceShowcase } from './ConvergenceShowcase';
 import { FunctionalityShowcase } from './FunctionalityShowcase';
 
@@ -196,6 +197,7 @@ export function HeroPage({ onOpenAuth }: HeroPageProps) {
       onScroll={handleScroll}
       className="h-dvh w-full overflow-y-auto overflow-x-hidden scroll-smooth bg-parchment text-ink select-none relative"
     >
+      <ObsidianBackground />
       {/* Top Navigation */}
       <header
         className={`sticky top-0 z-30 border-b transition-colors duration-200 ${
@@ -256,7 +258,7 @@ export function HeroPage({ onOpenAuth }: HeroPageProps) {
         />
       </header>
 
-      <main className="max-w-6xl mx-auto px-6 pt-12 sm:pt-20 pb-20 space-y-20 sm:space-y-24">
+      <main className="relative z-10 max-w-6xl mx-auto px-6 pt-12 sm:pt-20 pb-20 space-y-20 sm:space-y-24">
         {/* Hero Headline & Live CRDT Convergence Centerpiece */}
         <Swarm
           ref={heroSwarmRef}
