@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { RotateCw, RotateCcw, PanelLeft, BookmarkPlus, Command } from 'lucide-react';
 import { Project, ProjectRole, TransportMode, CollaboratorPresence, User, SaveState } from '../../lib/types';
-import { BrandMark } from '../ui/BrandMark';
+import { BrandMark, BrandWordmark } from '../ui/BrandMark';
 import {
   Search,
   History,
@@ -165,12 +165,8 @@ export const Header: React.FC<HeaderProps> = ({
       : 'badge-role-viewer';
 
   return (
-    <header className="h-12 apple-glass-header border-b border-(--border-subtle) px-3 flex items-center justify-between select-none z-40 transition-colors duration-150 gap-2 relative">
-      <div
-        className="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-white/[0.06] to-transparent pointer-events-none"
-        aria-hidden="true"
-      />
-      {/* Left: Explorer Toggle, Brand, Project Name, Role Badge & Save-State Pill */}
+    <header className="h-12 bg-parchment border-b border-(--border-subtle) px-3.5 flex items-center justify-between select-none z-40 transition-colors duration-150 gap-3 relative">
+      {/* Left: Explorer Toggle, Brand, Project Name, Role Tag & Save Status */}
       <div className="flex items-center gap-2 min-w-0 shrink">
         {onToggleSidebar && (
           <button
@@ -179,11 +175,11 @@ export const Header: React.FC<HeaderProps> = ({
             title={showSidebar ? 'Hide Explorer (Ctrl+B)' : 'Show Explorer (Ctrl+B)'}
             aria-label={showSidebar ? 'Hide Explorer Sidebar' : 'Show Explorer Sidebar'}
             aria-pressed={showSidebar}
-            className={`w-7 h-7 flex items-center justify-center rounded-[7px] transition cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber ${
-              showSidebar ? 'text-ink bg-white/[0.08] hover:bg-white/[0.12]' : 'text-ash hover:text-ink hover:bg-white/[0.07]'
+            className={`w-7 h-7 flex items-center justify-center rounded-[6px] transition-colors duration-150 cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber ${
+              showSidebar ? 'text-ink bg-white/[0.08] hover:bg-white/[0.12]' : 'text-ash hover:text-ink hover:bg-white/[0.06]'
             }`}
           >
-            <PanelLeft className="w-4 h-4" />
+            <PanelLeft className="w-4 h-4" strokeWidth={1.5} />
           </button>
         )}
 
@@ -192,15 +188,13 @@ export const Header: React.FC<HeaderProps> = ({
           onClick={onBackToDashboard}
           title="Back to Dashboard"
           aria-label="Back to Projects Dashboard"
-          className="flex items-center gap-2 px-2 h-7 rounded-[7px] hover:bg-white/[0.07] text-ink transition group cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber"
+          className="flex items-center gap-2 px-1.5 h-7 rounded-[6px] hover:bg-white/[0.06] text-ink transition-colors duration-150 cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber"
         >
-          <BrandMark className="w-5 h-5 text-ink shrink-0" />
-          <span className="font-brand text-[14.5px] font-semibold tracking-[-0.02em] text-ink hidden sm:inline">
-            Obsidian
-          </span>
+          <BrandMark className="w-4.5 h-4.5 text-ink shrink-0" />
+          <BrandWordmark className="text-[17px] leading-none text-ink hidden sm:inline" />
         </button>
 
-        <span className="text-stone text-xs font-light shrink-0" aria-hidden="true">/</span>
+        <span className="text-stone text-xs shrink-0" aria-hidden="true">/</span>
 
         {isEditingName ? (
           <input
@@ -242,50 +236,50 @@ export const Header: React.FC<HeaderProps> = ({
             )}
 
             <span
-              className={`hidden sm:inline-flex items-center rounded-full px-2 py-0.5 font-sans text-[10.5px] font-medium uppercase tracking-[0.04em] shrink-0 ${roleBadgeClass}`}
+              className={`hidden sm:inline-flex items-center rounded-[5px] px-1.5 py-0.5 font-sans text-[11px] font-medium shrink-0 ${roleBadgeClass}`}
             >
               {roleLabel}
             </span>
           </div>
         )}
 
-        {/* Save-State Indicator */}
-        <div className="hidden lg:flex items-center gap-1.5 h-7 px-2.5 rounded-full bg-white/[0.03] border border-white/[0.08] text-[11.5px] font-sans tabular-nums shrink-0">
+        {/* Quiet Inline Save-State Indicator */}
+        <div className="hidden lg:flex items-center gap-1.5 pl-2 ml-1 border-l border-white/[0.08] text-[12px] font-sans tabular-nums shrink-0">
           {effectiveSaveState === 'saving' ? (
             <>
               <RotateCw className="w-3 h-3 animate-spin text-ash" />
-              <span className="text-ash text-[11.5px]">Saving…</span>
+              <span className="text-ash">Saving…</span>
             </>
           ) : effectiveSaveState === 'saved' ? (
             <>
               <Check className="w-3 h-3 text-verdant" />
-              <span className="text-verdant text-[11.5px]">
+              <span className="text-ash">
                 All changes saved · {formatSaveRelativeTime(lastSavedAt)}
               </span>
             </>
           ) : effectiveSaveState === 'offline' ? (
             <>
               <span className="w-1.5 h-1.5 rounded-full bg-warning-yellow" />
-              <span className="text-warning-yellow text-[11.5px]">Saved locally · will sync</span>
+              <span className="text-warning-yellow">Saved locally · will sync</span>
             </>
           ) : (
             <>
               <span className="w-1.5 h-1.5 rounded-full bg-verdant" />
-              <span className="text-verdant text-[11.5px]">Up to date</span>
+              <span className="text-ash">Up to date</span>
             </>
           )}
         </div>
       </div>
 
-      {/* Center: Run, Quick Open, Search, Checkpoint, History, Export */}
-      <div className="flex items-center gap-0.5 apple-segmented p-0.5 rounded-[9px] shrink-0">
+      {/* Center: Command Toolbar */}
+      <div className="flex items-center gap-0.5 bg-bone border border-white/[0.08] p-0.5 rounded-[8px] shrink-0">
         <button
           type="button"
           onClick={onRunCode}
           disabled={isRunningCode || userRole === 'viewer'}
           title={userRole === 'viewer' ? 'Viewers cannot execute code' : 'Execute Code (Sandbox)'}
           aria-label={isRunningCode ? 'Running Code' : 'Execute Code (Sandbox)'}
-          className="btn-amber h-[26px] px-2.5 rounded-[6.5px] text-[12px] font-medium disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber"
+          className="btn-amber h-[26px] px-2.5 rounded-[6px] text-[12px] font-medium disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber"
         >
           {isRunningCode ? (
             <RotateCw className="w-3.5 h-3.5 animate-spin" />
@@ -295,7 +289,7 @@ export const Header: React.FC<HeaderProps> = ({
           <span>Run</span>
         </button>
 
-        <div className="h-3.5 w-px bg-white/10 mx-0.5" aria-hidden="true" />
+        <div className="h-3.5 w-px bg-white/[0.08] mx-0.5" aria-hidden="true" />
 
         {onOpenQuickOpen && (
           <button
@@ -303,9 +297,9 @@ export const Header: React.FC<HeaderProps> = ({
             onClick={onOpenQuickOpen}
             title="Quick Open File (Ctrl+P)"
             aria-label="Quick Open File (Ctrl+P)"
-            className="btn-ghost w-7 h-[26px] justify-center rounded-[6.5px] text-ash hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber"
+            className="btn-ghost w-7 h-[26px] justify-center rounded-[6px] text-ash hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber"
           >
-            <Command size={13.5} />
+            <Command size={14} strokeWidth={1.5} />
           </button>
         )}
 
@@ -314,7 +308,7 @@ export const Header: React.FC<HeaderProps> = ({
           onClick={onOpenSearch}
           title="Search in Project (Ctrl+Shift+F)"
           aria-label="Search in Project (Ctrl+Shift+F)"
-          className="btn-ghost w-7 h-[26px] justify-center rounded-[6.5px] text-ash hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber"
+          className="btn-ghost w-7 h-[26px] justify-center rounded-[6px] text-ash hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber"
         >
           <Search size={14} />
         </button>
@@ -330,9 +324,9 @@ export const Header: React.FC<HeaderProps> = ({
                 : 'Save Checkpoint (Ctrl+S)'
             }
             aria-label="Save Checkpoint (Ctrl+S)"
-            className="btn-ghost w-7 h-[26px] justify-center rounded-[6.5px] text-ash hover:text-ink disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber"
+            className="btn-ghost w-7 h-[26px] justify-center rounded-[6px] text-ash hover:text-ink disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber"
           >
-            <BookmarkPlus size={14} />
+            <BookmarkPlus size={14} strokeWidth={1.5} />
           </button>
         )}
 
@@ -341,7 +335,7 @@ export const Header: React.FC<HeaderProps> = ({
           onClick={onOpenHistory}
           title="Version History & Diff"
           aria-label="Version History & Diff"
-          className="btn-ghost w-7 h-[26px] justify-center rounded-[6.5px] text-ash hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber"
+          className="btn-ghost w-7 h-[26px] justify-center rounded-[6px] text-ash hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber"
         >
           <History size={14} />
         </button>
@@ -351,7 +345,7 @@ export const Header: React.FC<HeaderProps> = ({
           onClick={onExportZip}
           title="Export Workspace as ZIP"
           aria-label="Export Workspace as ZIP"
-          className="btn-ghost w-7 h-[26px] justify-center rounded-[6.5px] text-ash hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber"
+          className="btn-ghost w-7 h-[26px] justify-center rounded-[6px] text-ash hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber"
         >
           <Download size={14} />
         </button>
@@ -383,8 +377,8 @@ export const Header: React.FC<HeaderProps> = ({
                       : `Follow ${c.name} (${c.role})${isFollowed ? ' - Currently Following' : ''}`
                   }
                   aria-pressed={isSelf ? undefined : isFollowed}
-                  className={`relative w-6 h-6 rounded-full border transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber ${
-                    isSelf ? 'cursor-default opacity-90' : 'transform hover:scale-105 cursor-pointer'
+                  className={`relative w-6 h-6 rounded-full border transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber ${
+                    isSelf ? 'cursor-default opacity-90' : 'hover:border-ink/60 cursor-pointer'
                   } ${isFollowed ? 'border-amber ring-2 ring-amber/40' : 'border-stone'}`}
                   style={{ backgroundColor: c.color }}
                 >
@@ -416,14 +410,14 @@ export const Header: React.FC<HeaderProps> = ({
             aria-label="Select Transport Mode"
             aria-haspopup="true"
             aria-expanded={showTransportMenu}
-            className="flex items-center gap-1.5 h-7 px-2.5 rounded-lg bg-white/[0.035] hover:bg-white/[0.075] border border-white/[0.09] text-[11.5px] font-sans font-medium text-driftwood transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber"
+            className="flex items-center gap-1.5 h-7 px-2 rounded-[6px] hover:bg-white/[0.06] text-[12px] font-sans font-medium text-driftwood transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber"
           >
             {isOnline ? (
-              <Wifi size={13} color="var(--color-verdant)" strokeWidth={2} />
+              <Wifi size={13} color="var(--color-verdant)" strokeWidth={1.75} />
             ) : (
-              <WifiOff size={13} color="var(--color-warning-yellow)" strokeWidth={2} />
+              <WifiOff size={13} color="var(--color-warning-yellow)" strokeWidth={1.75} />
             )}
-            <span className="font-sans text-[11.5px] hidden md:inline">{transportMode}</span>
+            <span className="font-sans text-[12px] hidden md:inline">{transportMode}</span>
             <ChevronDown size={11} className="text-ash" />
           </button>
 
@@ -431,7 +425,7 @@ export const Header: React.FC<HeaderProps> = ({
             <div
               role="menu"
               aria-label="Transport modes"
-              className="absolute right-0 top-full mt-1.5 w-46 rounded-xl apple-popover p-1 z-50 text-[12.5px] modal-dialog"
+              className="absolute right-0 top-full mt-1.5 w-48 rounded-xl apple-popover p-1 z-50 text-[12px] modal-dialog"
             >
               {TRANSPORT_MODES.map((mode) => (
                 <button
@@ -444,13 +438,13 @@ export const Header: React.FC<HeaderProps> = ({
                     onTransportChange(mode);
                     setShowTransportMenu(false);
                   }}
-                  className={`w-full text-left px-2.5 py-2 rounded-[7px] flex items-center justify-between gap-2 hover:bg-white/[0.08] transition cursor-pointer ${
+                  className={`w-full text-left px-2.5 py-2 rounded-[7px] flex items-center justify-between gap-2 hover:bg-white/[0.08] transition-colors duration-150 cursor-pointer ${
                     transportMode === mode ? 'text-ink font-medium bg-white/[0.04]' : 'text-driftwood'
                   }`}
                 >
                   <div>
-                    <span className="font-sans text-[12.5px] block">{mode}</span>
-                    <span className="font-sans text-[10.5px] text-ash block">
+                    <span className="font-sans text-[12px] block">{mode}</span>
+                    <span className="font-sans text-[11px] text-ash block">
                       {mode === 'Hybrid' ? 'WebSocket + IndexedDB cache' : 'Direct WebSocket relay'}
                     </span>
                   </div>
@@ -468,24 +462,23 @@ export const Header: React.FC<HeaderProps> = ({
           title={isAudioMuted ? 'Unmute Sound Effects' : 'Mute Sound Effects'}
           aria-label={isAudioMuted ? 'Unmute Sound Effects' : 'Mute Sound Effects'}
           aria-pressed={isAudioMuted}
-          className="btn-ghost w-7 h-7 justify-center rounded-[7px] text-ash hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber"
+          className="btn-ghost w-7 h-7 justify-center rounded-[6px] text-ash hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber"
         >
           {isAudioMuted ? (
-            <VolumeMute size={14} strokeWidth={2} />
+            <VolumeMute size={14} strokeWidth={1.75} />
           ) : (
-            <VolumeHigh size={14} strokeWidth={2} />
+            <VolumeHigh size={14} strokeWidth={1.75} />
           )}
         </button>
 
-
-        {/* Share Button */}
+        {/* Share Button (Secondary so Run remains the sole primary accent) */}
         <button
           type="button"
           onClick={onOpenShare}
           aria-label="Share workspace"
-          className="btn-primary min-h-0 h-7 px-2.5 sm:px-3 rounded-[7px] text-[12px] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber"
+          className="btn-secondary min-h-0 h-7 px-2.5 sm:px-3 rounded-[6px] text-[12px] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber"
         >
-          <Share size={12.5} color="currentColor" strokeWidth={2} />
+          <Share size={13} color="currentColor" strokeWidth={1.75} />
           <span className="hidden sm:inline">Share</span>
         </button>
 

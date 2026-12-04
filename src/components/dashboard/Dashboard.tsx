@@ -7,12 +7,13 @@ import {
   Check,
   ClipboardPaste,
   Clock,
+  FileCode2,
+  FolderKanban,
   Globe,
   LayoutGrid,
   Link as LinkIcon,
   List as ListIcon,
   Search,
-  Sparkles,
   Terminal,
   X,
 } from 'lucide-react';
@@ -25,7 +26,7 @@ import {
 } from '../ui/AnimatedIcon';
 import { ConfirmDialog, Modal } from '../ui/Dialog';
 import { SkeletonGrid } from '../ui/Skeleton';
-import { BrandMark } from '../ui/BrandMark';
+import { BrandMark, BrandWordmark } from '../ui/BrandMark';
 import type { Project, User } from '../../lib/types';
 import { api } from '../../lib/api';
 import { notify } from '../../lib/notifications';
@@ -68,7 +69,7 @@ const TEMPLATE_OPTIONS: Array<{
     label: 'Blank',
     sub: 'Clean slate',
     renderIcon: (isSelected) => (
-      <Sparkles className={`w-4 h-4 mb-1.5 transition-colors ${isSelected ? 'text-amber' : 'text-ash'}`} />
+      <FileCode2 className={`w-4 h-4 mb-1.5 transition-colors ${isSelected ? 'text-amber' : 'text-ash'}`} />
     ),
   },
 ];
@@ -358,9 +359,7 @@ export function Dashboard({
           <div className="w-8 h-8 rounded-lg bg-white/[0.04] border border-white/[0.08] flex items-center justify-center shrink-0">
             <BrandMark className="w-5 h-5 text-ink" />
           </div>
-          <span className="font-brand text-[18px] font-semibold tracking-tight text-ink truncate">
-            Obsidian Code
-          </span>
+          <BrandWordmark className="text-[22px] leading-none text-ink truncate" />
         </div>
 
         <div className="flex items-center gap-3 shrink-0">
@@ -407,7 +406,7 @@ export function Dashboard({
             </div>
             <h1 className="headline-md text-ink">Your Projects</h1>
             <p className="text-sm text-driftwood mt-1">
-              Open a workspace or create a new project.
+              Open a workspace or create a new project
             </p>
           </div>
 
@@ -436,16 +435,12 @@ export function Dashboard({
           <SkeletonGrid count={6} />
         ) : projects.length === 0 ? (
           <div className="flex-1 flex flex-col items-center justify-center p-12 glass-panel text-center relative overflow-hidden">
-            <div
-              className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-amber/40 to-transparent"
-              aria-hidden="true"
-            />
-            <div className="w-12 h-12 rounded-2xl bg-amber/10 border border-amber/25 inset-glow flex items-center justify-center text-amber mb-4">
-              <Sparkles className="w-5 h-5" />
+            <div className="w-12 h-12 rounded-xl bg-white/[0.04] border border-white/[0.08] flex items-center justify-center text-ash mb-4">
+              <FolderKanban className="w-5 h-5" strokeWidth={1.5} />
             </div>
             <h2 className="headline-sm text-ink mb-1.5">No Projects Found</h2>
-            <p className="text-[13.5px] text-driftwood max-w-sm leading-relaxed mb-6">
-              Create a project or join one with an invite link.
+            <p className="text-[13px] text-driftwood max-w-sm leading-relaxed mb-6">
+              Create a project or join one with an invite link
             </p>
             <div className="flex flex-wrap items-center justify-center gap-2.5">
               <button
@@ -595,7 +590,7 @@ export function Dashboard({
                   return (
                     <div
                       key={project._id}
-                      className="relative bg-bone rounded-xl border border-(--border-subtle) inset-glow hover:border-amber/40 hover:bg-linen/50 transition-all duration-150 group flex items-center"
+                      className="relative bg-bone rounded-xl border border-(--border-subtle) hover:border-amber/40 hover:bg-linen/50 transition-colors duration-150 group flex items-center"
                     >
                       <button
                         type="button"
@@ -613,7 +608,7 @@ export function Dashboard({
                                 {project.name}
                               </h3>
                               <span
-                                className={`text-[10px] font-sans font-medium uppercase tracking-[0.04em] px-2 py-0.5 rounded-full shrink-0 ${
+                                className={`text-[11px] font-sans font-medium px-2 py-0.5 rounded-md shrink-0 ${
                                   isOwned ? 'badge-role-owner' : 'tag-badge'
                                 }`}
                               >
@@ -662,12 +657,8 @@ export function Dashboard({
                   return (
                     <div
                       key={project._id}
-                      className="relative bg-bone rounded-xl border border-(--border-subtle) inset-glow hover:border-amber/40 hover:bg-linen/50 hover:-translate-y-0.5 hover:shadow-[0_14px_30px_-12px_rgba(0,0,0,0.55)] transition-all duration-150 group overflow-hidden"
+                      className="relative bg-bone rounded-xl border border-(--border-subtle) hover:border-amber/40 hover:bg-linen/50 transition-colors duration-150 group overflow-hidden"
                     >
-                      <div
-                        className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-amber/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity"
-                        aria-hidden="true"
-                      />
                       <button
                         type="button"
                         onClick={() => onOpenProject(project._id)}
@@ -706,7 +697,7 @@ export function Dashboard({
 
                         <div className="flex items-center justify-between pt-3.5 border-t border-(--border-subtle) text-[11.5px] font-sans text-ash w-full">
                           <span
-                            className={`inline-flex items-center gap-1 text-[10.5px] font-medium uppercase tracking-[0.04em] px-2 py-0.5 rounded-full ${
+                            className={`inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-md ${
                               isOwned ? 'badge-role-owner' : 'tag-badge'
                             }`}
                           >

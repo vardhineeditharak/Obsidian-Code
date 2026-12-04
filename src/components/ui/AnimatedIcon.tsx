@@ -164,7 +164,7 @@ export function ThemeToggle({
       type="button"
       title={label}
       aria-label={label}
-      className={`p-1.5 rounded-full text-ash hover:text-ink hover:bg-linen active:scale-90 transition-all flex items-center justify-center cursor-pointer ${className}`}
+      className={`p-1.5 rounded-full text-ash hover:text-ink hover:bg-linen active:scale-95 transition-colors flex items-center justify-center cursor-pointer ${className}`}
     >
       <MorphIcon
         icon={isDark ? ICON_PATHS.sun : ICON_PATHS.moon}

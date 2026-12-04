@@ -1014,7 +1014,7 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
         <div className="h-7 px-3 border-b border-amber/30 bg-amber/10 flex items-center justify-between text-xs font-mono text-ink shrink-0">
           <div className="flex items-center gap-2 min-w-0">
             <span
-              className="w-2 h-2 rounded-full shrink-0 animate-pulse"
+              className="w-2 h-2 rounded-full shrink-0"
               style={{ backgroundColor: followedCollaborator.color }}
             />
             <span className="truncate">
@@ -1129,7 +1129,7 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
               >
                 <div className="h-9 border-b border-(--border-subtle) bg-parchment px-3 flex items-center justify-between shrink-0">
                   <div className="flex items-center gap-2 min-w-0">
-                    <span className="text-[11px] font-sans font-semibold uppercase tracking-[0.06em] text-ash shrink-0">
+                    <span className="text-[12px] font-sans font-medium text-ash shrink-0">
                       Split Pane
                     </span>
                     <select

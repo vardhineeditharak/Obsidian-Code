@@ -8,6 +8,7 @@ import { ShareModal } from './ShareModal';
 import { VersionHistoryModal } from './VersionHistoryModal';
 import { SearchReplaceModal } from './SearchReplaceModal';
 import { PromptDialog, Modal } from '../ui/Dialog';
+import { BrandWordmark } from '../ui/BrandMark';
 import { LoadingState } from '../ui/LoadingState';
 import {
   Project,
@@ -1205,7 +1206,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
           className="bg-linen border-b border-stone px-3 py-1.5 flex items-center justify-between text-xs text-driftwood z-40 shrink-0"
         >
           <span className="truncate pr-2">
-            Obsidian Code works best on wider screens.
+            <BrandWordmark className="text-[1.12em] text-ink" /> works best on wider screens.
           </span>
           <button
             type="button"
