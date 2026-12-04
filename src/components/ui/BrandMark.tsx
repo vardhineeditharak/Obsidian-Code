@@ -18,3 +18,18 @@ export function BrandMark({ className, ...props }: BrandMarkProps) {
     />
   );
 }
+
+export interface BrandWordmarkProps extends React.HTMLAttributes<HTMLSpanElement> {
+  className?: string;
+}
+
+/**
+ * Renders the "Obsidian Code" wordmark exclusively in the Instrument Serif typeface.
+ */
+export function BrandWordmark({ className = '', ...props }: BrandWordmarkProps) {
+  return (
+    <span className={`font-wordmark ${className}`.trim()} {...props}>
+      Obsidian Code
+    </span>
+  );
+}

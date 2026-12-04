@@ -9,10 +9,16 @@ export default defineConfig({
     tailwindcss(),
   ],
   resolve: {
-    alias: {
-      '@': path.resolve(process.cwd(), './src'),
-      'monaco-editor/esm/vs/editor/editor.api.js': 'monaco-editor',
-    },
+    dedupe: ['react', 'react-dom'],
+    alias: [
+      { find: '@', replacement: path.resolve(process.cwd(), './src') },
+      { find: 'monaco-editor/esm/vs/editor/editor.api.js', replacement: 'monaco-editor' },
+      { find: /^react$/, replacement: path.resolve(process.cwd(), './node_modules/react') },
+      { find: /^react-dom$/, replacement: path.resolve(process.cwd(), './node_modules/react-dom') },
+    ],
+  },
+  ssr: {
+    noExternal: ['agent-swarm-effect'],
   },
   build: {
     outDir: 'dist/client',

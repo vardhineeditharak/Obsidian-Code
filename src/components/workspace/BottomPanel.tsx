@@ -639,7 +639,7 @@ export const BottomPanel: React.FC<BottomPanelProps> = ({
           {activeTab === 'PREVIEW' && (
             <div className="h-full w-full flex justify-center bg-parchment/70 rounded-md overflow-hidden">
               <div
-                className={`h-full bg-white rounded-md border border-stone overflow-hidden transition-all duration-200 ${
+                className={`h-full bg-white rounded-md border border-stone overflow-hidden transition-[width] duration-200 ${
                   previewViewport === 'mobile' ? 'w-[390px] max-w-full shadow-2xl' : 'w-full'
                 }`}
               >

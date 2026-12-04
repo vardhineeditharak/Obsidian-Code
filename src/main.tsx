@@ -3,7 +3,7 @@ import ReactDOM from 'react-dom/client';
 import { ClerkProvider } from '@clerk/react';
 import { Toaster } from 'sonner';
 import { ErrorBoundary } from './components/ui/ErrorBoundary';
-import { BrandMark } from './components/ui/BrandMark';
+import { BrandMark, BrandWordmark } from './components/ui/BrandMark';
 import App from './App';
 import './index.css';
 import './lib/monacoSetup';
@@ -23,7 +23,7 @@ function ClerkConfigNotice() {
             Clerk Authentication Setup
           </h1>
           <p className="text-[14px] text-driftwood leading-relaxed max-w-md">
-            Obsidian Code uses Clerk for authentication. Set your Clerk publishable key in
+            <BrandWordmark className="text-[1.12em] text-ink" /> uses Clerk for authentication. Set your Clerk publishable key in
             .env to continue.
           </p>
         </div>

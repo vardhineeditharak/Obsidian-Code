@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { AuthenticateWithRedirectCallback, useClerk, useUser } from '@clerk/react';
 import { AuthPage } from './components/auth/AuthPage';
+import { HeroPage } from './components/hero/HeroPage';
 import { Dashboard } from './components/dashboard/Dashboard';
 import { WorkspacePage } from './components/workspace/WorkspacePage';
 import type { User } from './lib/types';
@@ -22,6 +23,25 @@ function getWorkspaceIdFromPath(): string | null {
   return match ? match[1] : null;
 }
 
+function getUnauthViewFromPath(): 'hero' | 'auth' {
+  if (typeof window === 'undefined') return 'hero';
+  const path = window.location.pathname;
+  if (
+    path === '/login' ||
+    path === '/signup' ||
+    path === '/auth' ||
+    path.startsWith('/join/')
+  ) {
+    return 'auth';
+  }
+  return 'hero';
+}
+
+function getAuthModeFromPath(): 'login' | 'signup' {
+  if (typeof window === 'undefined') return 'login';
+  return window.location.pathname === '/signup' ? 'signup' : 'login';
+}
+
 export function App() {
   const { isLoaded: isClerkLoaded, isSignedIn, user: clerkUser } = useUser();
   const { signOut, session: clerkSession } = useClerk();
@@ -34,6 +54,8 @@ export function App() {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const currentUserRef = useRef<User | null>(null);
   const [currentRoute, setCurrentRoute] = useState<AppRoute>('auth');
+  const [unauthView, setUnauthView] = useState<'hero' | 'auth'>(getUnauthViewFromPath);
+  const [authInitialMode, setAuthInitialMode] = useState<'login' | 'signup'>(getAuthModeFromPath);
   const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
   const [pendingInviteToken, setPendingInviteToken] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -158,6 +180,9 @@ export function App() {
         setCurrentRoute('workspace');
       } else if (currentUserRef.current) {
         setCurrentRoute('dashboard');
+      } else {
+        setUnauthView(getUnauthViewFromPath());
+        setAuthInitialMode(getAuthModeFromPath());
       }
     };
 
@@ -180,6 +205,21 @@ export function App() {
     window.history.pushState({}, '', '/dashboard');
   }, []);
 
+  const handleOpenAuth = useCallback((mode: 'login' | 'signup') => {
+    setAuthInitialMode(mode);
+    setUnauthView('auth');
+    if (typeof window !== 'undefined') {
+      window.history.pushState({}, '', mode === 'signup' ? '/signup' : '/login');
+    }
+  }, []);
+
+  const handleBackToHero = useCallback(() => {
+    setUnauthView('hero');
+    if (typeof window !== 'undefined') {
+      window.history.pushState({}, '', '/');
+    }
+  }, []);
+
   const handleLogout = useCallback(async () => {
     try {
       await signOut();
@@ -189,6 +229,8 @@ export function App() {
     await api.logout();
     updateUser(null);
     setActiveProjectId(null);
+    setAuthInitialMode('login');
+    setUnauthView('auth');
     setCurrentRoute('auth');
     window.history.pushState({}, '', '/login');
     notify.info('Logged out');
@@ -250,7 +292,10 @@ export function App() {
   }
 
   if (currentRoute === 'auth' || !currentUser) {
-    return <AuthPage />;
+    if (unauthView === 'hero') {
+      return <HeroPage onOpenAuth={handleOpenAuth} />;
+    }
+    return <AuthPage initialMode={authInitialMode} onBackToHome={handleBackToHero} />;
   }
 
   if (currentRoute === 'workspace' && activeProjectId) {

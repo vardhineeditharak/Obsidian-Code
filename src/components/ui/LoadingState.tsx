@@ -1,6 +1,6 @@
 import React from 'react';
 import { RotateCw } from 'lucide-react';
-import { BrandMark } from './BrandMark';
+import { BrandMark, BrandWordmark } from './BrandMark';
 
 export interface LoadingStateProps {
   label?: string;
@@ -25,7 +25,17 @@ export function LoadingState({
 
       <div className="flex items-center gap-2 mt-1">
         <RotateCw className="w-3.5 h-3.5 animate-spin text-ash" aria-hidden="true" />
-        <span className="font-sans text-[13px] font-medium tracking-[-0.01em] text-driftwood">{label}</span>
+        <span className="font-sans text-[13px] font-medium tracking-[-0.01em] text-driftwood">
+          {label.includes('Obsidian Code') ? (
+            <>
+              {label.split('Obsidian Code')[0]}
+              <BrandWordmark className="text-[1.15em] text-ink" />
+              {label.split('Obsidian Code').slice(1).join('Obsidian Code')}
+            </>
+          ) : (
+            label
+          )}
+        </span>
       </div>
     </div>
   );

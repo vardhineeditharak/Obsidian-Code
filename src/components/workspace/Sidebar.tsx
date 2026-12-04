@@ -383,7 +383,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
       {/* Explorer Header */}
       <div className="h-9 px-3.5 border-b border-(--border-subtle) flex items-center justify-between shrink-0">
-        <span className="font-sans text-[11px] font-semibold text-ash uppercase tracking-[0.06em]">
+        <span className="font-sans text-[12px] font-medium text-ash">
           Explorer
         </span>
         <div className="flex items-center gap-0.5">
