@@ -5,6 +5,7 @@ import { MonacoBinding } from 'y-monaco';
 import type { Awareness } from 'y-protocols/awareness';
 import type * as Monaco from 'monaco-editor';
 import type { CollaboratorPresence, ProjectRole, TransportMode } from '../types';
+import { readStorage } from '../../utils/storage';
 
 export interface LineAuthorMetadata {
   authorId: string;
@@ -51,12 +52,7 @@ function getRoomKey(projectId: string, fileId: string): string {
 }
 
 function readStoredAuthToken(): string {
-  if (typeof window === 'undefined') return '';
-  try {
-    return localStorage.getItem('obsidian_token') || '';
-  } catch {
-    return '';
-  }
+  return readStorage('obsidian_token') || '';
 }
 
 class YjsDocManager {

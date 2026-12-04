@@ -7,13 +7,13 @@ export interface BrandMarkProps extends React.ImgHTMLAttributes<HTMLImageElement
 /**
  * App logo rendered from public/logo.svg.
  */
-export function BrandMark({ className, ...props }: BrandMarkProps) {
+export function BrandMark({ className = '', ...props }: BrandMarkProps) {
   return (
     <img
       src="/logo.svg"
       alt="Obsidian Code"
       draggable={false}
-      className={className}
+      className={`opacity-95 ${className}`.trim()}
       {...props}
     />
   );

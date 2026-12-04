@@ -188,10 +188,10 @@ export const Header: React.FC<HeaderProps> = ({
           onClick={onBackToDashboard}
           title="Back to Dashboard"
           aria-label="Back to Projects Dashboard"
-          className="flex items-center gap-2 px-1.5 h-7 rounded-sm hover:bg-white/6 text-ink transition-colors duration-150 cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber"
+          className="flex items-center gap-2.5 px-1.5 h-9 rounded-sm hover:bg-white/6 text-ink transition-colors duration-150 cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber"
         >
-          <BrandMark className="w-4.5 h-4.5 text-ink shrink-0" />
-          <BrandWordmark className="text-[17px] leading-none text-ink hidden sm:inline" />
+          <BrandMark className="w-8 h-8 text-ink shrink-0" />
+          <BrandWordmark className="text-[19px] leading-none text-ink hidden sm:inline" />
         </button>
 
         <span className="text-stone text-xs shrink-0" aria-hidden="true">/</span>

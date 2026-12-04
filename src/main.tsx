@@ -4,18 +4,19 @@ import { ClerkProvider } from '@clerk/react';
 import { Toaster } from 'sonner';
 import { ErrorBoundary } from './components/ui/ErrorBoundary';
 import { BrandMark, BrandWordmark } from './components/ui/BrandMark';
+import { clientEnv } from './config/env';
 import App from './App';
 import './index.css';
 import './lib/monacoSetup';
 
-const PUBLISHABLE_KEY = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY;
+const PUBLISHABLE_KEY = clientEnv.clerkPublishableKey;
 
 function ClerkConfigNotice() {
   return (
     <div className="min-h-screen w-full flex items-center justify-center bg-parchment p-6 select-none transition-colors duration-150">
       <div className="w-full max-w-lg glass-modal rounded-2xl p-8 space-y-6 text-center">
         <div className="flex flex-col items-center gap-3">
-          <BrandMark className="w-11 h-11 text-ink" />
+          <BrandMark className="w-16 h-16 text-ink" />
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-ember/12 border border-ember/25 text-amber text-[11px] font-medium tracking-[0.01em]">
             <span>Configuration Required</span>
           </div>
