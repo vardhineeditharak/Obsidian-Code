@@ -200,8 +200,8 @@ export function HeroPage({ onOpenAuth }: HeroPageProps) {
       <header
         className={`sticky top-0 z-30 border-b transition-colors duration-200 ${
           isScrolled
-            ? 'apple-glass-header border-white/[0.1]'
-            : 'bg-parchment/90 border-white/[0.06]'
+            ? 'apple-glass-header border-white/10'
+            : 'bg-parchment/90 border-white/6'
         }`}
       >
         <div className="max-w-6xl mx-auto px-6 h-14 flex items-center justify-between gap-4">
@@ -209,7 +209,7 @@ export function HeroPage({ onOpenAuth }: HeroPageProps) {
             type="button"
             onClick={handleScrollTop}
             aria-label="Scroll to top"
-            className="flex items-center gap-2.5 min-w-0 rounded-[7px] px-1.5 py-1 -ml-1.5 hover:bg-white/[0.05] transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber"
+            className="flex items-center gap-2.5 min-w-0 rounded-[7px] px-1.5 py-1 -ml-1.5 hover:bg-white/5 transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber"
           >
             <BrandMark className="w-5.5 h-5.5 text-ink shrink-0" />
             <BrandWordmark className="text-[21px] leading-none text-ink truncate" />
@@ -217,7 +217,7 @@ export function HeroPage({ onOpenAuth }: HeroPageProps) {
 
           <nav
             aria-label="Hero sections"
-            className="hidden md:flex items-center gap-0.5 bg-bone border border-white/[0.08] p-0.5 rounded-[8px]"
+            className="hidden md:flex items-center gap-0.5 bg-bone border border-white/8 p-0.5 rounded-md"
           >
             {NAV_SECTIONS.map((item) => {
               const isActive = activeSection === item.id;
@@ -227,9 +227,9 @@ export function HeroPage({ onOpenAuth }: HeroPageProps) {
                   href={`#${item.id}`}
                   onClick={(e) => handleSmoothNav(e, item.id)}
                   aria-current={isActive ? 'location' : undefined}
-                  className={`px-3 py-1 rounded-[6px] text-[13px] font-medium transition-[background-color,color,border-color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                  className={`px-3 py-1 rounded-sm text-[13px] font-medium transition-[background-color,color,border-color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                     isActive
-                      ? 'bg-linen text-ink border border-white/[0.1]'
+                      ? 'bg-linen text-ink border border-white/10'
                       : 'text-ash hover:text-ink border border-transparent'
                   }`}
                 >
@@ -295,7 +295,7 @@ export function HeroPage({ onOpenAuth }: HeroPageProps) {
               <button
                 type="button"
                 onClick={() => onOpenAuth('signup')}
-                className="btn-primary h-11 px-5 text-[14px] rounded-[8px]"
+                className="btn-primary h-11 px-5 text-[14px] rounded-md"
               >
                 <span>Open Workspace</span>
                 <ArrowRight className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
@@ -355,10 +355,10 @@ export function HeroPage({ onOpenAuth }: HeroPageProps) {
             {ARCHITECTURE_FLOW.map((node, index) => (
               <div
                 key={node.label}
-                className="rounded-lg bg-parchment border border-white/[0.08] p-4 flex flex-col gap-2"
+                className="rounded-lg bg-parchment border border-white/8 p-4 flex flex-col gap-2"
               >
                 <div className="flex items-center justify-between">
-                  <div className="inline-flex items-center justify-center w-8 h-8 rounded-md bg-white/[0.04] border border-white/[0.08]">
+                  <div className="inline-flex items-center justify-center w-8 h-8 rounded-md bg-white/4 border border-white/8">
                     {node.icon}
                   </div>
                   <span className="font-mono text-[12px] text-ash tabular-nums">
@@ -384,7 +384,7 @@ export function HeroPage({ onOpenAuth }: HeroPageProps) {
                     <span className="text-eyebrow">{group.eyebrow}</span>
                     <h3 className="headline-sm text-ink font-medium mt-1">{group.title}</h3>
                   </div>
-                  <div className="inline-flex items-center justify-center w-8 h-8 rounded-md bg-white/[0.04] border border-white/[0.08] shrink-0">
+                  <div className="inline-flex items-center justify-center w-8 h-8 rounded-md bg-white/4 border border-white/8 shrink-0">
                     {group.icon}
                   </div>
                 </div>
@@ -397,7 +397,7 @@ export function HeroPage({ onOpenAuth }: HeroPageProps) {
                   {group.technologies.map((tech) => (
                     <span
                       key={tech}
-                      className="px-2.5 py-1 rounded-md bg-parchment border border-white/[0.08] font-mono text-[12px] text-ink"
+                      className="px-2.5 py-1 rounded-md bg-parchment border border-white/8 font-mono text-[12px] text-ink"
                     >
                       {tech}
                     </span>
@@ -410,7 +410,7 @@ export function HeroPage({ onOpenAuth }: HeroPageProps) {
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-white/[0.08] bg-bone/60">
+      <footer className="border-t border-white/8 bg-bone/60">
         <div className="max-w-6xl mx-auto px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-[13px] text-ash">
           <div className="flex items-center gap-2.5">
             <BrandMark className="w-5 h-5 text-ink" />
@@ -425,7 +425,7 @@ export function HeroPage({ onOpenAuth }: HeroPageProps) {
             rel="noopener noreferrer"
             aria-label="Obsidian Code GitHub repository"
             title="View source on GitHub"
-            className="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-driftwood hover:text-ink hover:bg-white/[0.06] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber"
+            className="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-driftwood hover:text-ink hover:bg-white/6 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber"
           >
             {GITHUB_MARK}
             <span className="text-[13px] font-medium">GitHub</span>

@@ -273,7 +273,7 @@ export function AuthPage({ initialMode = 'login', onBackToHome }: AuthPageProps)
 
   return (
     <div className="h-dvh w-full overflow-y-auto bg-parchment bg-grid-surface p-4 sm:p-6 flex select-none relative transition-colors duration-150">
-      <div className="m-auto w-full max-w-[440px] flex flex-col gap-4">
+      <div className="m-auto w-full max-w-110 flex flex-col gap-4">
         <div className="w-full glass-modal rounded-2xl p-6 sm:p-8 relative overflow-hidden">
           {onBackToHome ? (
             <div className="mb-3">
@@ -288,7 +288,7 @@ export function AuthPage({ initialMode = 'login', onBackToHome }: AuthPageProps)
             </div>
           ) : null}
           <div className="text-center mb-6">
-            <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-white/[0.04] border border-white/[0.08] mb-3">
+            <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-white/4 border border-white/8 mb-3">
               <BrandMark className="w-8 h-8 text-ink" />
             </div>
             <h1 className="text-[32px] leading-[1.1] text-ink">
@@ -302,7 +302,7 @@ export function AuthPage({ initialMode = 'login', onBackToHome }: AuthPageProps)
           {verifying ? (
             <form onSubmit={handleVerifyCode} className="space-y-4">
               <div className="text-center mb-4">
-                <div className="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-white/[0.06] border border-white/[0.09] text-amber mb-2.5 inset-glow">
+                <div className="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-white/6 border border-white/9 text-amber mb-2.5 inset-glow">
                   <KeyRound className="w-4 h-4" />
                 </div>
                 <h2 className="headline-sm text-ink">Verify Your Email</h2>
@@ -390,7 +390,7 @@ export function AuthPage({ initialMode = 'login', onBackToHome }: AuthPageProps)
                     switchMode(!isLogin);
                   }
                 }}
-                className="flex apple-segmented p-1 rounded-[10px] mb-5"
+                className="flex apple-segmented p-1 rounded-lg mb-5"
               >
                 <button
                   type="button"
@@ -519,7 +519,7 @@ export function AuthPage({ initialMode = 'login', onBackToHome }: AuthPageProps)
                           <span
                             key={step}
                             className={`h-1 rounded-full transition-colors ${
-                              step <= strength.score ? strength.colorClass : 'bg-white/[0.08]'
+                              step <= strength.score ? strength.colorClass : 'bg-white/8'
                             }`}
                           />
                         ))}

@@ -175,8 +175,8 @@ export const Header: React.FC<HeaderProps> = ({
             title={showSidebar ? 'Hide Explorer (Ctrl+B)' : 'Show Explorer (Ctrl+B)'}
             aria-label={showSidebar ? 'Hide Explorer Sidebar' : 'Show Explorer Sidebar'}
             aria-pressed={showSidebar}
-            className={`w-7 h-7 flex items-center justify-center rounded-[6px] transition-colors duration-150 cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber ${
-              showSidebar ? 'text-ink bg-white/[0.08] hover:bg-white/[0.12]' : 'text-ash hover:text-ink hover:bg-white/[0.06]'
+            className={`w-7 h-7 flex items-center justify-center rounded-sm transition-colors duration-150 cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber ${
+              showSidebar ? 'text-ink bg-white/8 hover:bg-white/12' : 'text-ash hover:text-ink hover:bg-white/6'
             }`}
           >
             <PanelLeft className="w-4 h-4" strokeWidth={1.5} />
@@ -188,7 +188,7 @@ export const Header: React.FC<HeaderProps> = ({
           onClick={onBackToDashboard}
           title="Back to Dashboard"
           aria-label="Back to Projects Dashboard"
-          className="flex items-center gap-2 px-1.5 h-7 rounded-[6px] hover:bg-white/[0.06] text-ink transition-colors duration-150 cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber"
+          className="flex items-center gap-2 px-1.5 h-7 rounded-sm hover:bg-white/6 text-ink transition-colors duration-150 cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber"
         >
           <BrandMark className="w-4.5 h-4.5 text-ink shrink-0" />
           <BrandWordmark className="text-[17px] leading-none text-ink hidden sm:inline" />
@@ -215,7 +215,7 @@ export const Header: React.FC<HeaderProps> = ({
             }}
             autoFocus
             aria-label="Project Name"
-            className="input-atelier min-h-0 h-7 text-xs px-2 py-0.5 rounded-md min-w-[120px] max-w-[200px]"
+            className="input-atelier min-h-0 h-7 text-xs px-2 py-0.5 rounded-md min-w-30 max-w-50"
           />
         ) : (
           <div className="flex items-center gap-2 min-w-0">
@@ -225,12 +225,12 @@ export const Header: React.FC<HeaderProps> = ({
                 onClick={handleStartEditName}
                 title="Click to rename"
                 aria-label={`Rename project ${displayName}`}
-                className="text-xs font-medium text-ink px-2 py-0.5 rounded-md hover:bg-linen transition flex items-center cursor-pointer truncate max-w-[100px] sm:max-w-[180px] md:max-w-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber"
+                className="text-xs font-medium text-ink px-2 py-0.5 rounded-md hover:bg-linen transition flex items-center cursor-pointer truncate max-w-25 sm:max-w-45 md:max-w-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber"
               >
                 <span className="truncate">{displayName}</span>
               </button>
             ) : (
-              <span className="text-[13px] font-medium tracking-[-0.01em] text-ink px-2 py-0.5 cursor-default truncate max-w-[100px] sm:max-w-[180px] md:max-w-xs">
+              <span className="text-[13px] font-medium tracking-[-0.01em] text-ink px-2 py-0.5 cursor-default truncate max-w-25 sm:max-w-45 md:max-w-xs">
                 {displayName}
               </span>
             )}
@@ -244,7 +244,7 @@ export const Header: React.FC<HeaderProps> = ({
         )}
 
         {/* Quiet Inline Save-State Indicator */}
-        <div className="hidden lg:flex items-center gap-1.5 pl-2 ml-1 border-l border-white/[0.08] text-[12px] font-sans tabular-nums shrink-0">
+        <div className="hidden lg:flex items-center gap-1.5 pl-2 ml-1 border-l border-white/8 text-[12px] font-sans tabular-nums shrink-0">
           {effectiveSaveState === 'saving' ? (
             <>
               <RotateCw className="w-3 h-3 animate-spin text-ash" />
@@ -272,14 +272,14 @@ export const Header: React.FC<HeaderProps> = ({
       </div>
 
       {/* Center: Command Toolbar */}
-      <div className="flex items-center gap-0.5 bg-bone border border-white/[0.08] p-0.5 rounded-[8px] shrink-0">
+      <div className="flex items-center gap-0.5 bg-bone border border-white/8 p-0.5 rounded-md shrink-0">
         <button
           type="button"
           onClick={onRunCode}
           disabled={isRunningCode || userRole === 'viewer'}
           title={userRole === 'viewer' ? 'Viewers cannot execute code' : 'Execute Code (Sandbox)'}
           aria-label={isRunningCode ? 'Running Code' : 'Execute Code (Sandbox)'}
-          className="btn-amber h-[26px] px-2.5 rounded-[6px] text-[12px] font-medium disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber"
+          className="btn-amber h-6.5 px-2.5 rounded-sm text-[12px] font-medium disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber"
         >
           {isRunningCode ? (
             <RotateCw className="w-3.5 h-3.5 animate-spin" />
@@ -289,7 +289,7 @@ export const Header: React.FC<HeaderProps> = ({
           <span>Run</span>
         </button>
 
-        <div className="h-3.5 w-px bg-white/[0.08] mx-0.5" aria-hidden="true" />
+        <div className="h-3.5 w-px bg-white/8 mx-0.5" aria-hidden="true" />
 
         {onOpenQuickOpen && (
           <button
@@ -297,7 +297,7 @@ export const Header: React.FC<HeaderProps> = ({
             onClick={onOpenQuickOpen}
             title="Quick Open File (Ctrl+P)"
             aria-label="Quick Open File (Ctrl+P)"
-            className="btn-ghost w-7 h-[26px] justify-center rounded-[6px] text-ash hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber"
+            className="btn-ghost w-7 h-6.5 justify-center rounded-sm text-ash hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber"
           >
             <Command size={14} strokeWidth={1.5} />
           </button>
@@ -308,7 +308,7 @@ export const Header: React.FC<HeaderProps> = ({
           onClick={onOpenSearch}
           title="Search in Project (Ctrl+Shift+F)"
           aria-label="Search in Project (Ctrl+Shift+F)"
-          className="btn-ghost w-7 h-[26px] justify-center rounded-[6px] text-ash hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber"
+          className="btn-ghost w-7 h-6.5 justify-center rounded-sm text-ash hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber"
         >
           <Search size={14} />
         </button>
@@ -324,7 +324,7 @@ export const Header: React.FC<HeaderProps> = ({
                 : 'Save Checkpoint (Ctrl+S)'
             }
             aria-label="Save Checkpoint (Ctrl+S)"
-            className="btn-ghost w-7 h-[26px] justify-center rounded-[6px] text-ash hover:text-ink disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber"
+            className="btn-ghost w-7 h-6.5 justify-center rounded-sm text-ash hover:text-ink disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber"
           >
             <BookmarkPlus size={14} strokeWidth={1.5} />
           </button>
@@ -335,7 +335,7 @@ export const Header: React.FC<HeaderProps> = ({
           onClick={onOpenHistory}
           title="Version History & Diff"
           aria-label="Version History & Diff"
-          className="btn-ghost w-7 h-[26px] justify-center rounded-[6px] text-ash hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber"
+          className="btn-ghost w-7 h-6.5 justify-center rounded-sm text-ash hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber"
         >
           <History size={14} />
         </button>
@@ -345,7 +345,7 @@ export const Header: React.FC<HeaderProps> = ({
           onClick={onExportZip}
           title="Export Workspace as ZIP"
           aria-label="Export Workspace as ZIP"
-          className="btn-ghost w-7 h-[26px] justify-center rounded-[6px] text-ash hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber"
+          className="btn-ghost w-7 h-6.5 justify-center rounded-sm text-ash hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber"
         >
           <Download size={14} />
         </button>
@@ -410,7 +410,7 @@ export const Header: React.FC<HeaderProps> = ({
             aria-label="Select Transport Mode"
             aria-haspopup="true"
             aria-expanded={showTransportMenu}
-            className="flex items-center gap-1.5 h-7 px-2 rounded-[6px] hover:bg-white/[0.06] text-[12px] font-sans font-medium text-driftwood transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber"
+            className="flex items-center gap-1.5 h-7 px-2 rounded-sm hover:bg-white/6 text-[12px] font-sans font-medium text-driftwood transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber"
           >
             {isOnline ? (
               <Wifi size={13} color="var(--color-verdant)" strokeWidth={1.75} />
@@ -438,8 +438,8 @@ export const Header: React.FC<HeaderProps> = ({
                     onTransportChange(mode);
                     setShowTransportMenu(false);
                   }}
-                  className={`w-full text-left px-2.5 py-2 rounded-[7px] flex items-center justify-between gap-2 hover:bg-white/[0.08] transition-colors duration-150 cursor-pointer ${
-                    transportMode === mode ? 'text-ink font-medium bg-white/[0.04]' : 'text-driftwood'
+                  className={`w-full text-left px-2.5 py-2 rounded-[7px] flex items-center justify-between gap-2 hover:bg-white/8 transition-colors duration-150 cursor-pointer ${
+                    transportMode === mode ? 'text-ink font-medium bg-white/4' : 'text-driftwood'
                   }`}
                 >
                   <div>
@@ -462,7 +462,7 @@ export const Header: React.FC<HeaderProps> = ({
           title={isAudioMuted ? 'Unmute Sound Effects' : 'Mute Sound Effects'}
           aria-label={isAudioMuted ? 'Unmute Sound Effects' : 'Mute Sound Effects'}
           aria-pressed={isAudioMuted}
-          className="btn-ghost w-7 h-7 justify-center rounded-[6px] text-ash hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber"
+          className="btn-ghost w-7 h-7 justify-center rounded-sm text-ash hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber"
         >
           {isAudioMuted ? (
             <VolumeMute size={14} strokeWidth={1.75} />
@@ -476,7 +476,7 @@ export const Header: React.FC<HeaderProps> = ({
           type="button"
           onClick={onOpenShare}
           aria-label="Share workspace"
-          className="btn-secondary min-h-0 h-7 px-2.5 sm:px-3 rounded-[6px] text-[12px] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber"
+          className="btn-secondary min-h-0 h-7 px-2.5 sm:px-3 rounded-sm text-[12px] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber"
         >
           <Share size={13} color="currentColor" strokeWidth={1.75} />
           <span className="hidden sm:inline">Share</span>
@@ -519,7 +519,7 @@ export const Header: React.FC<HeaderProps> = ({
                   setShowUserMenu(false);
                   onBackToDashboard();
                 }}
-                className="w-full text-left px-2.5 py-1.5 rounded-[7px] text-driftwood hover:text-ink hover:bg-white/[0.08] flex items-center gap-2 transition cursor-pointer"
+                className="w-full text-left px-2.5 py-1.5 rounded-[7px] text-driftwood hover:text-ink hover:bg-white/8 flex items-center gap-2 transition cursor-pointer"
               >
                 <FolderOpen size={14} className="text-ash" />
                 <span>Projects Dashboard</span>
@@ -538,7 +538,7 @@ export const Header: React.FC<HeaderProps> = ({
                   } catch {}
                   window.location.reload();
                 }}
-                className="w-full text-left px-2.5 py-1.5 rounded-[7px] text-driftwood hover:text-ink hover:bg-white/[0.08] flex items-center gap-2 transition cursor-pointer"
+                className="w-full text-left px-2.5 py-1.5 rounded-[7px] text-driftwood hover:text-ink hover:bg-white/8 flex items-center gap-2 transition cursor-pointer"
               >
                 <RotateCcw className="w-3.5 h-3.5 text-ash" />
                 <span>Reset Layout</span>

@@ -153,8 +153,8 @@ function CodePane({
   const lines = code.split('\n');
 
   return (
-    <div className="rounded-xl bg-parchment border border-white/[0.08] overflow-hidden flex flex-col min-w-0">
-      <div className="h-9 px-3 border-b border-white/[0.08] bg-bone flex items-center justify-between gap-2">
+    <div className="rounded-xl bg-parchment border border-white/8 overflow-hidden flex flex-col min-w-0">
+      <div className="h-9 px-3 border-b border-white/8 bg-bone flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <span
             className="w-2 h-2 rounded-full shrink-0"
@@ -202,7 +202,7 @@ function CodePane({
               }`}
             >
               <span
-                className="w-[3px] self-stretch rounded-full shrink-0 my-1 transition-colors duration-200"
+                className="w-0.75 self-stretch rounded-full shrink-0 my-1 transition-colors duration-200"
                 style={{ backgroundColor: gutterColor }}
                 aria-hidden="true"
               />
@@ -213,13 +213,13 @@ function CodePane({
                 {line || ' '}
                 {isAliceLine && !isConverged && (
                   <span
-                    className="inline-block w-[2px] h-[14px] align-middle ml-1 bg-amber"
+                    className="inline-block w-0.5 h-3.5 align-middle ml-1 bg-amber"
                     aria-hidden="true"
                   />
                 )}
                 {isBobLine && !isConverged && (
                   <span
-                    className="inline-block w-[2px] h-[14px] align-middle ml-1 bg-verdant"
+                    className="inline-block w-0.5 h-3.5 align-middle ml-1 bg-verdant"
                     aria-hidden="true"
                   />
                 )}
@@ -279,9 +279,9 @@ export function ConvergenceShowcase() {
       className="glass-panel p-5 sm:p-6 relative overflow-hidden text-left"
     >
       {/* Window / Simulation Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-white/[0.08]">
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-white/8">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-white/[0.04] border border-white/[0.08] text-ash shrink-0">
+          <div className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-white/4 border border-white/8 text-ash shrink-0">
             <GitMerge className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
           </div>
           <div className="min-w-0">
@@ -323,7 +323,7 @@ export function ConvergenceShowcase() {
       <div
         role="tablist"
         aria-label="CRDT convergence phases"
-        className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 my-4 apple-segmented p-1 rounded-[10px]"
+        className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 my-4 apple-segmented p-1 rounded-lg"
       >
         {PHASE_ORDER.map((item, idx) => {
           const active = idx === phaseIndex;
@@ -361,14 +361,14 @@ export function ConvergenceShowcase() {
         />
 
         {/* State-Vector Relay Bridge */}
-        <div className="flex lg:flex-col items-center justify-center gap-2 px-3 py-2 rounded-xl bg-parchment border border-white/[0.08] min-w-[136px]">
+        <div className="flex lg:flex-col items-center justify-center gap-2 px-3 py-2 rounded-xl bg-parchment border border-white/8 min-w-34">
           <div className="flex items-center gap-1.5 text-[11px] font-mono text-driftwood">
             <Database className="w-3.5 h-3.5 text-ash" strokeWidth={1.5} aria-hidden="true" />
             <span>Yjs Relay</span>
           </div>
 
           <div className="relative w-20 lg:w-full h-6 flex items-center justify-center overflow-hidden">
-            <div className="w-full h-px bg-white/[0.12]" aria-hidden="true" />
+            <div className="w-full h-px bg-white/12" aria-hidden="true" />
             {phase === 'exchanging' && (
               <>
                 <span
@@ -389,7 +389,7 @@ export function ConvergenceShowcase() {
               />
             )}
             {phase === 'diverging' && (
-              <span className="relative px-1.5 py-0.5 rounded text-[11px] font-mono bg-bone text-warning-yellow border border-white/[0.1]">
+              <span className="relative px-1.5 py-0.5 rounded text-[11px] font-mono bg-bone text-warning-yellow border border-white/10">
                 buffered
               </span>
             )}
@@ -425,7 +425,7 @@ export function ConvergenceShowcase() {
       </div>
 
       {/* Convergence Verification Footer */}
-      <div className="mt-4 pt-3 border-t border-white/[0.08] flex flex-wrap items-center justify-between gap-2 text-[12px]">
+      <div className="mt-4 pt-3 border-t border-white/8 flex flex-wrap items-center justify-between gap-2 text-[12px]">
         <div className="flex items-center gap-2 font-mono">
           <span
             className={`inline-block w-2 h-2 rounded-full ${
