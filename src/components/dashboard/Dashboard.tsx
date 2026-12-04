@@ -164,7 +164,7 @@ export function Dashboard({
             <div className="text-eyebrow mb-1.5 flex items-center gap-2">
               <span>Workspaces</span>
               {!loading && projects.length > 0 && (
-                <span className="px-1.5 py-0.5 rounded-md bg-white/[0.05] border border-white/[0.08] text-[10px] font-mono tabular-nums text-driftwood">
+                <span className="px-1.5 py-0.5 rounded-md bg-white/5 border border-white/8 text-[10px] font-mono tabular-nums text-driftwood">
                   {projects.length}
                 </span>
               )}
@@ -190,7 +190,7 @@ export function Dashboard({
           <SkeletonGrid count={6} />
         ) : projects.length === 0 ? (
           <div className="flex-1 flex flex-col items-center justify-center p-12 glass-panel text-center relative overflow-hidden">
-            <div className="w-12 h-12 rounded-xl bg-white/[0.04] border border-white/[0.08] flex items-center justify-center text-ash mb-4">
+            <div className="w-12 h-12 rounded-xl bg-white/4 border border-white/8 flex items-center justify-center text-ash mb-4">
               <FolderKanban className="w-5 h-5" strokeWidth={1.5} />
             </div>
             <h2 className="headline-sm text-ink mb-1.5">No Projects Found</h2>
@@ -212,7 +212,7 @@ export function Dashboard({
           <>
             <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
               {projects.length > 1 && (
-                <div className="flex items-center gap-2.5 flex-1 min-w-[220px]">
+                <div className="flex items-center gap-2.5 flex-1 min-w-55">
                   <div className="relative w-full max-w-xs">
                     <Search className="w-3.5 h-3.5 text-ash absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                     <input
@@ -253,14 +253,14 @@ export function Dashboard({
                   <div
                     role="group"
                     aria-label="Sort projects"
-                    className="flex items-center apple-segmented p-0.5 rounded-[8px] h-8"
+                    className="flex items-center apple-segmented p-0.5 rounded-md h-8"
                   >
                     <button
                       type="button"
                       onClick={() => updateSortBy('recent')}
                       aria-pressed={sortBy === 'recent'}
                       title="Sort by recently updated"
-                      className={`px-2.5 h-full rounded-[6px] text-[11.5px] font-medium flex items-center gap-1 transition cursor-pointer ${
+                      className={`px-2.5 h-full rounded-sm text-[11.5px] font-medium flex items-center gap-1 transition cursor-pointer ${
                         sortBy === 'recent' ? 'apple-segment-active text-ink' : 'text-ash hover:text-ink'
                       }`}
                     >
@@ -272,7 +272,7 @@ export function Dashboard({
                       onClick={() => updateSortBy('name')}
                       aria-pressed={sortBy === 'name'}
                       title="Sort alphabetically"
-                      className={`px-2.5 h-full rounded-[6px] text-[11.5px] font-medium flex items-center gap-1 transition cursor-pointer ${
+                      className={`px-2.5 h-full rounded-sm text-[11.5px] font-medium flex items-center gap-1 transition cursor-pointer ${
                         sortBy === 'name' ? 'apple-segment-active text-ink' : 'text-ash hover:text-ink'
                       }`}
                     >
@@ -285,7 +285,7 @@ export function Dashboard({
                 <div
                   role="group"
                   aria-label="Project layout view"
-                  className="flex items-center apple-segmented p-0.5 rounded-[8px] h-8"
+                  className="flex items-center apple-segmented p-0.5 rounded-md h-8"
                 >
                   <button
                     type="button"
@@ -293,7 +293,7 @@ export function Dashboard({
                     aria-label="Grid view"
                     aria-pressed={viewMode === 'grid'}
                     title="Grid view"
-                    className={`w-7 h-full rounded-[6px] flex items-center justify-center transition cursor-pointer ${
+                    className={`w-7 h-full rounded-sm flex items-center justify-center transition cursor-pointer ${
                       viewMode === 'grid' ? 'apple-segment-active text-ink' : 'text-ash hover:text-ink'
                     }`}
                   >
@@ -305,7 +305,7 @@ export function Dashboard({
                     aria-label="List view"
                     aria-pressed={viewMode === 'list'}
                     title="List view"
-                    className={`w-7 h-full rounded-[6px] flex items-center justify-center transition cursor-pointer ${
+                    className={`w-7 h-full rounded-sm flex items-center justify-center transition cursor-pointer ${
                       viewMode === 'list' ? 'apple-segment-active text-ink' : 'text-ash hover:text-ink'
                     }`}
                   >
@@ -400,10 +400,10 @@ export function Dashboard({
                       type="button"
                       aria-pressed={isSelected}
                       onClick={() => setSelectedTemplate(tpl.id)}
-                      className={`relative p-3 rounded-[10px] border cursor-pointer transition text-left inset-glow focus:outline-none focus-visible:ring-2 focus-visible:ring-amber ${
+                      className={`relative p-3 rounded-lg border cursor-pointer transition text-left inset-glow focus:outline-none focus-visible:ring-2 focus-visible:ring-amber ${
                         isSelected
                           ? 'border-amber/80 bg-linen text-ink shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]'
-                          : 'border-white/[0.08] bg-white/[0.025] text-driftwood hover:bg-white/[0.05]'
+                          : 'border-white/8 bg-white/2.5 text-driftwood hover:bg-white/5'
                       }`}
                     >
                       {isSelected && (
