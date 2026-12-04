@@ -5,6 +5,7 @@ import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import { config } from './config';
 import { connectDB, disconnectDB } from './db';
+import { globalErrorHandler } from './middleware/errorHandler';
 import { healthRoutes } from './routes/healthRoutes';
 import { authRoutes } from './routes/authRoutes';
 import { projectRoutes } from './routes/projectRoutes';
@@ -117,18 +118,9 @@ app.use((req: Request, res: Response) => {
 });
 
 // Global Error Handler
-app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
-  if (err?.type === 'entity.parse.failed') {
-    return res.status(400).json({ message: 'Invalid JSON request body' });
-  }
-  console.error('[Server Error]', err);
-  const status = err?.status || err?.statusCode || 500;
-  return res.status(status).json({
-    message: status >= 500 ? 'Internal server error' : err?.message || 'An error occurred',
-  });
-});
+app.use(globalErrorHandler);
 
-const PORT = parseInt(process.env.PORT || config.PORT, 10);
+const PORT = config.portNumber;
 const HOST = '0.0.0.0';
 
 async function start(): Promise<void> {

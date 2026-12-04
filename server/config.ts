@@ -56,7 +56,10 @@ if (!parsed.success) {
   throw new Error('Invalid environment configuration. See issues above.');
 }
 
-export const config = parsed.data;
+export const config = {
+  ...parsed.data,
+  portNumber: Number.parseInt(parsed.data.PORT, 10) || 5000,
+};
 
 export function isCookieSecure(): boolean {
   if (config.SESSION_COOKIE_SECURE !== undefined) {
