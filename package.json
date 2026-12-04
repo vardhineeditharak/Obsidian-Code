@@ -44,6 +44,7 @@
   "dependencies": {
     "@clerk/react": "^6.17.8",
     "@monaco-editor/react": "^4.7.0",
+    "agent-swarm-effect": "^0.1.2",
     "bcryptjs": "^3.0.3",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",
