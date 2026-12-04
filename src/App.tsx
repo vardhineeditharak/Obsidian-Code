@@ -7,6 +7,7 @@ import { WorkspacePage } from './components/workspace/WorkspacePage';
 import type { User } from './lib/types';
 import { api } from './lib/api';
 import { notify } from './lib/notifications';
+import { readSessionStorage, writeSessionStorage } from './utils/storage';
 import { LoadingState } from './components/ui/LoadingState';
 
 type AppRoute = 'auth' | 'dashboard' | 'workspace';
@@ -70,12 +71,8 @@ export function App() {
   // Capture /join/<token> from URL on initial mount
   useEffect(() => {
     const initialToken = getInviteTokenFromPath();
-    if (initialToken && typeof window !== 'undefined') {
-      try {
-        sessionStorage.setItem('pending_invite', initialToken);
-      } catch {
-        // Ignore sessionStorage errors
-      }
+    if (initialToken) {
+      writeSessionStorage('pending_invite', initialToken);
     }
   }, []);
 
@@ -118,12 +115,8 @@ export function App() {
           setSyncError(null);
 
           let inviteToken = getInviteTokenFromPath();
-          if (!inviteToken && typeof window !== 'undefined') {
-            try {
-              inviteToken = sessionStorage.getItem('pending_invite');
-            } catch {
-              inviteToken = null;
-            }
+          if (!inviteToken) {
+            inviteToken = readSessionStorage('pending_invite');
           }
 
           if (inviteToken) {
@@ -164,12 +157,8 @@ export function App() {
         if (currentUserRef.current) {
           setPendingInviteToken(joinTok);
           setCurrentRoute('dashboard');
-        } else if (typeof window !== 'undefined') {
-          try {
-            sessionStorage.setItem('pending_invite', joinTok);
-          } catch {
-            // Ignore sessionStorage errors
-          }
+        } else {
+          writeSessionStorage('pending_invite', joinTok);
         }
         return;
       }

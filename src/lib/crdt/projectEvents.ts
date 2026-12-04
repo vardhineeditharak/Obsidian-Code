@@ -1,4 +1,5 @@
 import type { ProjectFile, ProjectRole } from '../types';
+import { readStorage } from '../../utils/storage';
 
 export type ClientProjectEvent =
   | { type: 'connected'; projectId: string; role: ProjectRole }
@@ -31,13 +32,7 @@ export function subscribeProjectEvents(
   let attempt = 0;
   let consecutiveFailedUpgrades = 0;
 
-  const readToken = (): string => {
-    try {
-      return localStorage.getItem('obsidian_token') || '';
-    } catch {
-      return '';
-    }
-  };
+  const readToken = (): string => readStorage('obsidian_token') || '';
 
   const tokenIsExpired = (token: string): boolean => {
     try {
