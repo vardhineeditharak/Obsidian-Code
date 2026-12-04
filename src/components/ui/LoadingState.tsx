@@ -20,7 +20,7 @@ export function LoadingState({
       className={`flex flex-col items-center justify-center gap-3 select-none text-ink ${className}`}
     >
       <div className="relative flex items-center justify-center">
-        <BrandMark className="w-9 h-9 text-ink" />
+        <BrandMark className="w-14 h-14 text-ink" />
       </div>
 
       <div className="flex items-center gap-2 mt-1">

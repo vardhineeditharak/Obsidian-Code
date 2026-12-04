@@ -204,15 +204,15 @@ export function HeroPage({ onOpenAuth }: HeroPageProps) {
             : 'bg-parchment/90 border-white/6'
         }`}
       >
-        <div className="max-w-6xl mx-auto px-6 h-14 flex items-center justify-between gap-4">
+        <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between gap-4">
           <button
             type="button"
             onClick={handleScrollTop}
             aria-label="Scroll to top"
-            className="flex items-center gap-2.5 min-w-0 rounded-[7px] px-1.5 py-1 -ml-1.5 hover:bg-white/5 transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber"
+            className="flex items-center gap-3 min-w-0 rounded-md px-2 py-1 -ml-2 hover:bg-white/5 transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber"
           >
-            <BrandMark className="w-5.5 h-5.5 text-ink shrink-0" />
-            <BrandWordmark className="text-[21px] leading-none text-ink truncate" />
+            <BrandMark className="w-12 h-12 text-ink shrink-0" />
+            <BrandWordmark className="text-[26px] leading-none text-ink truncate" />
           </button>
 
           <nav
@@ -269,37 +269,52 @@ export function HeroPage({ onOpenAuth }: HeroPageProps) {
           font="500 10px 'JetBrains Mono', ui-monospace, monospace"
           className="scroll-mt-20 space-y-10"
         >
-          <div className="max-w-3xl space-y-6">
-            <h1
-              data-swarm="Headline"
-              className="font-sans text-[36px] sm:text-[52px] leading-[1.06] tracking-[-0.03em] font-medium text-ink text-balance"
-            >
-              Collaborative code editing with deterministic CRDT convergence
-            </h1>
+          <div className="grid grid-cols-1 lg:grid-cols-[1.12fr_0.88fr] items-center gap-8 xl:gap-10">
+            <div className="max-w-3xl space-y-6">
+              <h1
+                data-swarm="Headline"
+                className="font-sans text-[36px] sm:text-[52px] leading-[1.06] tracking-[-0.03em] font-medium text-ink text-balance"
+              >
+                Collaborative code editing with deterministic CRDT convergence
+              </h1>
 
-            <p
-              data-swarm="Overview"
-              className="text-[16px] sm:text-[18px] text-driftwood leading-[1.55] max-w-2xl font-normal"
-            >
-              <BrandWordmark className="text-[1.15em] text-ink" /> is a browser-based collaborative
-              development environment built with Yjs CRDTs, Monaco Editor, WebSocket state-vector
-              sync, IndexedDB offline caching, room-level RBAC, and an isolated multi-language
-              execution sandbox.
-            </p>
+              <p
+                data-swarm="Overview"
+                className="text-[16px] sm:text-[18px] text-driftwood leading-[1.55] max-w-2xl font-normal"
+              >
+                <BrandWordmark className="text-[1.15em] text-ink" /> is a browser-based collaborative
+                development environment built with Yjs CRDTs, Monaco Editor, WebSocket state-vector
+                sync, IndexedDB offline caching, room-level RBAC, and an isolated multi-language
+                execution sandbox.
+              </p>
+
+              <div
+                data-swarm="Controls"
+                data-swarm-skip=""
+                className="pt-1"
+              >
+                <button
+                  type="button"
+                  onClick={() => onOpenAuth('signup')}
+                  className="btn-primary h-11 px-5 text-[14px] rounded-md"
+                >
+                  <span>Open Workspace</span>
+                  <ArrowRight className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
+                </button>
+              </div>
+            </div>
 
             <div
-              data-swarm="Controls"
+              data-swarm="Emblem"
               data-swarm-skip=""
-              className="pt-1"
+              className="hidden lg:flex items-center justify-center"
             >
-              <button
-                type="button"
-                onClick={() => onOpenAuth('signup')}
-                className="btn-primary h-11 px-5 text-[14px] rounded-md"
-              >
-                <span>Open Workspace</span>
-                <ArrowRight className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
-              </button>
+              <img
+                src="/hero-emblem.png"
+                alt="Obsidian Code isometric architecture emblem"
+                draggable={false}
+                className="w-92 h-92 xl:w-104 xl:h-104 object-contain select-none"
+              />
             </div>
           </div>
 
@@ -412,9 +427,9 @@ export function HeroPage({ onOpenAuth }: HeroPageProps) {
       {/* Footer */}
       <footer className="border-t border-white/8 bg-bone/60">
         <div className="max-w-6xl mx-auto px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-[13px] text-ash">
-          <div className="flex items-center gap-2.5">
-            <BrandMark className="w-5 h-5 text-ink" />
-            <BrandWordmark className="text-[19px] leading-none text-driftwood" />
+          <div className="flex items-center gap-3">
+            <BrandMark className="w-9 h-9 text-ink" />
+            <BrandWordmark className="text-[21px] leading-none text-driftwood" />
             <span aria-hidden="true">·</span>
             <span>Collaborative CRDT Code Editor &amp; Execution Sandbox</span>
           </div>
