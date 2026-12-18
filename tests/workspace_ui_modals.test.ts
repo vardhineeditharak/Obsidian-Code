@@ -563,7 +563,7 @@ describe('Workspace, Dashboard & Real-Time UI Components', () => {
         'utf-8'
       );
       expect(dashSrc).toContain('filteredProjects');
-      expect(dashSrc).toContain('placeholder="Filter projects..."');
+      expect(dashSrc).toContain('placeholder="Filter projects…"');
       expect(dashSrc).toContain('aria-label="Clear project filter"');
       expect(dashSrc).toContain('{filteredProjects.length} of {projects.length}');
       expect(dashSrc).toContain('No projects match');

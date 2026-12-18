@@ -238,7 +238,7 @@ describe('AuthPage, Dashboard, App Routing & UI Primitives Button/Feature Intera
           password: 'StrongPass123',
         });
         expect(mockSetSignInActive).toHaveBeenCalledWith({ session: 'sess-1' });
-        expect(mockNotify.success).toHaveBeenCalledWith('Welcome back to Obsidian Code!');
+        expect(mockNotify.success).toHaveBeenCalledWith('Signed in to Obsidian Code');
       });
 
       // Sign-in failure shows alert
@@ -277,7 +277,7 @@ describe('AuthPage, Dashboard, App Routing & UI Primitives Button/Feature Intera
       fireEvent.change(screen.getByLabelText('Email Address'), { target: { value: 'alice@test.dev' } });
       fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'short' } });
       expect(screen.getByText('Needs 8+ chars')).toBeTruthy();
-      fireEvent.click(screen.getByRole('button', { name: /Get Started/i }));
+      fireEvent.click(screen.getByRole('button', { name: 'Create Account' }));
 
       expect(screen.getByRole('alert').textContent).toContain('at least 8 characters');
       expect(mockSignUpCreate).not.toHaveBeenCalled();
@@ -288,7 +288,7 @@ describe('AuthPage, Dashboard, App Routing & UI Primitives Button/Feature Intera
 
       fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'LongEnoughPass99!' } });
       expect(screen.getByText('Strong')).toBeTruthy();
-      fireEvent.click(screen.getByRole('button', { name: /Get Started/i }));
+      fireEvent.click(screen.getByRole('button', { name: 'Create Account' }));
 
       await waitFor(() => {
         expect(screen.getByText('Verify Your Email')).toBeTruthy();
@@ -330,8 +330,8 @@ describe('AuthPage, Dashboard, App Routing & UI Primitives Button/Feature Intera
       render(<Dashboard user={sampleUser} onOpenProject={onOpenProject} onLogout={vi.fn()} />);
 
       // Empty state CTA opens Create modal
-      const emptyCreateBtn = await screen.findByRole('button', { name: 'Create Your First Project' });
-      fireEvent.click(emptyCreateBtn);
+      const emptyCreateBtns = await screen.findAllByRole('button', { name: 'New Project' });
+      fireEvent.click(emptyCreateBtns[emptyCreateBtns.length - 1]);
 
       const submitBtn = screen.getByRole('button', { name: 'Create Project' }) as HTMLButtonElement;
       expect(submitBtn.disabled).toBe(true);

@@ -29,7 +29,7 @@ export function ProjectCard({
           type="button"
           onClick={() => onOpen(project._id)}
           aria-label={`Open project ${project.name}`}
-          className="flex-1 min-w-0 px-4 py-3 text-left flex items-center justify-between gap-4 cursor-pointer rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-amber"
+          className="flex-1 min-w-0 px-4 py-3 text-left flex items-center justify-between gap-4 cursor-pointer rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber"
         >
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-8 h-8 rounded-lg bg-white/4.5 border border-white/8 flex items-center justify-center text-ash group-hover:text-amber transition shrink-0">
@@ -74,7 +74,7 @@ export function ProjectCard({
             }}
             title={`Delete ${project.name}`}
             aria-label={`Delete project ${project.name}`}
-            className="absolute right-3 p-1.5 rounded-lg text-ash hover:text-crimson hover:bg-white/6 focus:outline-none focus-visible:ring-2 focus-visible:ring-crimson transition cursor-pointer"
+            className="absolute right-3 p-1.5 rounded-lg text-ash hover:text-crimson hover:bg-white/6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson transition cursor-pointer"
           >
             <Trash size={14} />
           </button>
@@ -89,7 +89,7 @@ export function ProjectCard({
         type="button"
         onClick={() => onOpen(project._id)}
         aria-label={`Open project ${project.name}`}
-        className="w-full h-full p-5 text-left flex flex-col justify-between cursor-pointer rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-amber"
+        className="w-full h-full p-5 text-left flex flex-col justify-between cursor-pointer rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber"
       >
         <div>
           <div className="flex items-start justify-between mb-3.5 pr-8">
@@ -145,7 +145,7 @@ export function ProjectCard({
           }}
           title={`Delete ${project.name}`}
           aria-label={`Delete project ${project.name}`}
-          className="absolute top-4 right-4 opacity-70 sm:opacity-0 sm:group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 p-1.5 rounded-lg text-ash hover:text-crimson hover:bg-white/6 focus:outline-none focus-visible:ring-2 focus-visible:ring-crimson transition cursor-pointer"
+          className="absolute top-4 right-4 opacity-70 sm:opacity-0 sm:group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 p-1.5 rounded-lg text-ash hover:text-crimson hover:bg-white/6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson transition cursor-pointer"
         >
           <Trash size={14} />
         </button>

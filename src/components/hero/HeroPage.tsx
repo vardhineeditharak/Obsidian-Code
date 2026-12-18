@@ -39,7 +39,6 @@ const GITHUB_MARK = (
 
 interface TechGroup {
   title: string;
-  eyebrow: string;
   icon: React.ReactNode;
   description: string;
   technologies: string[];
@@ -48,18 +47,16 @@ interface TechGroup {
 const ARCHITECTURE_GROUPS: TechGroup[] = [
   {
     title: 'CRDT & Sync Engine',
-    eyebrow: 'Convergence layer',
     icon: <GitBranch className="w-4 h-4 text-ash" strokeWidth={1.5} aria-hidden="true" />,
     description:
-      'Conflict-free replicated text and metadata maps synchronize concurrent edits deterministically across Hybrid (WebSocket + IndexedDB) and WebSocket-only transports.',
+      'Conflict-free replicated text and metadata maps synchronize concurrent edits deterministically over WebSocket and IndexedDB.',
     technologies: ['Yjs', 'y-monaco', 'y-websocket', 'y-indexeddb', 'y-protocols/awareness'],
   },
   {
     title: 'Editor & Client Interface',
-    eyebrow: 'Frontend workspace',
     icon: <Layers className="w-4 h-4 text-ash" strokeWidth={1.5} aria-hidden="true" />,
     description:
-      'Multi-file tabbed Monaco editing with split panes, language diagnostics, project-wide search and replace, ZIP archiving, and agent-swarm composition.',
+      'Tabbed Monaco panes with split views, language diagnostics, project-wide search and replace, and ZIP export.',
     technologies: [
       'React',
       'TypeScript',
@@ -73,18 +70,16 @@ const ARCHITECTURE_GROUPS: TechGroup[] = [
   },
   {
     title: 'Execution & Realtime Relay',
-    eyebrow: 'Backend & sandbox',
     icon: <Terminal className="w-4 h-4 text-ash" strokeWidth={1.5} aria-hidden="true" />,
     description:
-      'Express REST endpoints and an authenticated WebSocket room relay paired with isolated ephemeral process execution and HTML/CSS preview rendering.',
+      'Express REST endpoints and an authenticated WebSocket room relay paired with isolated process execution and HTML/CSS preview.',
     technologies: ['Node.js', 'Express', 'WebSockets (ws)', 'ProcessRunner', 'Sandbox Preview'],
   },
   {
     title: 'Persistence & Access Control',
-    eyebrow: 'Auth & RBAC',
     icon: <ShieldCheck className="w-4 h-4 text-ash" strokeWidth={1.5} aria-hidden="true" />,
     description:
-      'Document snapshots, named version checkpoints, Clerk and HS256 JWT sessions, Zod payload validation, and Owner / Editor / Viewer room enforcement.',
+      'Document snapshots, named checkpoints, Clerk and HS256 JWT sessions, Zod validation, and Owner, Editor, and Viewer room roles.',
     technologies: ['MongoDB / Mongoose', 'Clerk', 'HS256 JWT', 'bcryptjs', 'Zod', 'RBAC'],
   },
 ];
@@ -197,6 +192,12 @@ export function HeroPage({ onOpenAuth }: HeroPageProps) {
       onScroll={handleScroll}
       className="h-dvh w-full overflow-y-auto overflow-x-hidden scroll-smooth bg-parchment text-ink select-none relative"
     >
+      <a
+        href="#convergence"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-3 focus:py-1.5 focus:rounded-md focus:bg-bone focus:text-ink focus:border focus:border-amber"
+      >
+        Skip to content
+      </a>
       <ObsidianBackground />
       {/* Top Navigation */}
       <header
@@ -284,10 +285,9 @@ export function HeroPage({ onOpenAuth }: HeroPageProps) {
                 data-swarm="Overview"
                 className="text-[16px] sm:text-[18px] text-driftwood leading-[1.55] max-w-2xl font-normal"
               >
-                <BrandWordmark className="text-[1.15em] text-ink" /> is a browser-based collaborative
-                development environment built with Yjs CRDTs, Monaco Editor, WebSocket state-vector
-                sync, IndexedDB offline caching, room-level RBAC, and an isolated multi-language
-                execution sandbox.
+                <BrandWordmark className="text-[1.15em] text-ink" /> pairs Yjs CRDTs and Monaco
+                Editor with WebSocket state-vector sync, IndexedDB offline caching, room-level RBAC,
+                and an isolated execution sandbox.
               </p>
 
               <div
@@ -314,6 +314,9 @@ export function HeroPage({ onOpenAuth }: HeroPageProps) {
               <img
                 src="/hero-emblem.png"
                 alt="Obsidian Code isometric architecture emblem"
+                width={416}
+                height={416}
+                fetchPriority="high"
                 draggable={false}
                 className="w-92 h-92 xl:w-104 xl:h-104 object-contain select-none"
               />
@@ -326,14 +329,12 @@ export function HeroPage({ onOpenAuth }: HeroPageProps) {
         {/* Interactive Functionality Animations */}
         <section id="capabilities" className="scroll-mt-20 space-y-6">
           <div className="space-y-2 max-w-2xl">
-            <span className="text-eyebrow text-amber">System capabilities</span>
             <h2 className="headline-lg text-ink font-medium">
               Synchronized editing, isolated execution, and checkpoint recovery
             </h2>
             <p className="text-[15px] text-driftwood leading-relaxed">
-              Inspect how <BrandWordmark className="text-[1.15em] text-ink" /> coordinates
-              split-pane Monaco editing, ephemeral runtime sandboxes, version diffs, and WebSocket
-              authorization guards.
+              See how <BrandWordmark className="text-[1.15em] text-ink" /> coordinates split-pane
+              Monaco editing, ephemeral runtimes, version diffs, and WebSocket authorization guards.
             </p>
           </div>
 
@@ -353,13 +354,12 @@ export function HeroPage({ onOpenAuth }: HeroPageProps) {
           className="scroll-mt-20 space-y-8"
         >
           <div data-swarm="Architecture" className="space-y-2 max-w-2xl">
-            <span className="text-eyebrow text-amber">Technology architecture</span>
             <h2 className="headline-lg text-ink font-medium">
-              Engineered from CRDT state vectors to sandboxed runtimes
+              From CRDT state vectors to sandboxed runtimes
             </h2>
             <p className="text-[15px] text-driftwood leading-relaxed">
-              Each layer handles a specific responsibility: conflict-free replication, offline
-              recovery, role enforcement, and ephemeral code execution.
+              Four layers separate local editing, offline buffering, role enforcement, and ephemeral
+              code execution.
             </p>
           </div>
 
@@ -367,19 +367,19 @@ export function HeroPage({ onOpenAuth }: HeroPageProps) {
           <div
             data-swarm="Pipeline"
             data-swarm-skip=""
-            className="card-atelier grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"
+            className="rounded-xl bg-bone border border-white/8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-white/8 overflow-hidden"
           >
             {ARCHITECTURE_FLOW.map((node, index) => (
               <div
                 key={node.label}
-                className="rounded-lg bg-parchment border border-white/8 p-4 flex flex-col gap-2"
+                className="p-4 sm:p-5 flex flex-col gap-2"
               >
                 <div className="flex items-center justify-between">
-                  <div className="inline-flex items-center justify-center w-8 h-8 rounded-md bg-white/4 border border-white/8">
+                  <div className="inline-flex items-center justify-center w-7 h-7 rounded-md bg-white/4 border border-white/8">
                     {node.icon}
                   </div>
-                  <span className="font-mono text-[12px] text-ash tabular-nums">
-                    Stage {index + 1}
+                  <span className="font-mono text-[11px] text-ash tabular-nums">
+                    {index + 1} / {ARCHITECTURE_FLOW.length}
                   </span>
                 </div>
                 <div className="text-[14px] font-medium text-ink mt-1">{node.label}</div>
@@ -395,12 +395,9 @@ export function HeroPage({ onOpenAuth }: HeroPageProps) {
             className="grid grid-cols-1 md:grid-cols-2 gap-4"
           >
             {ARCHITECTURE_GROUPS.map((group) => (
-              <article key={group.title} className="card-atelier space-y-4">
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <span className="text-eyebrow">{group.eyebrow}</span>
-                    <h3 className="headline-sm text-ink font-medium mt-1">{group.title}</h3>
-                  </div>
+              <article key={group.title} className="card-atelier space-y-3.5">
+                <div className="flex items-center justify-between gap-3">
+                  <h3 className="headline-sm text-ink font-medium">{group.title}</h3>
                   <div className="inline-flex items-center justify-center w-8 h-8 rounded-md bg-white/4 border border-white/8 shrink-0">
                     {group.icon}
                   </div>
@@ -410,7 +407,7 @@ export function HeroPage({ onOpenAuth }: HeroPageProps) {
                   {group.description}
                 </p>
 
-                <div className="flex flex-wrap gap-2 pt-1">
+                <div className="flex flex-wrap gap-1.5 pt-1">
                   {group.technologies.map((tech) => (
                     <span
                       key={tech}
@@ -432,8 +429,6 @@ export function HeroPage({ onOpenAuth }: HeroPageProps) {
           <div className="flex items-center gap-3">
             <BrandMark className="w-9 h-9 text-ink" />
             <BrandWordmark className="text-[21px] leading-none text-driftwood" />
-            <span aria-hidden="true">·</span>
-            <span>Collaborative CRDT Code Editor &amp; Execution Sandbox</span>
           </div>
 
           <a

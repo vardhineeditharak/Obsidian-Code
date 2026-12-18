@@ -138,6 +138,8 @@ export function Dashboard({
                 `https://api.dicebear.com/7.x/identicon/svg?seed=${encodeURIComponent(user.name)}`
               }
               alt={user.name}
+              width={26}
+              height={26}
               className="w-6.5 h-6.5 rounded-full border border-white/15 bg-linen object-cover"
             />
             <span className="font-sans text-[12.5px] font-medium text-driftwood hidden sm:inline">
@@ -159,24 +161,20 @@ export function Dashboard({
       </nav>
 
       <main className="flex-1 max-w-6xl w-full mx-auto px-5 sm:px-8 py-8 flex flex-col">
-        <div className="flex items-start justify-between mb-6 pb-5 border-b border-(--border-subtle) gap-4 flex-wrap">
-          <div>
-            <div className="text-eyebrow mb-1.5 flex items-center gap-2">
-              <span>Workspaces</span>
-              {!loading && projects.length > 0 && (
-                <span className="px-1.5 py-0.5 rounded-md bg-white/5 border border-white/8 text-[10px] font-mono tabular-nums text-driftwood">
-                  {projects.length}
-                </span>
-              )}
-            </div>
+        <div className="flex items-center justify-between mb-6 pb-5 border-b border-(--border-subtle) gap-4 flex-wrap">
+          <div className="flex items-center gap-2.5">
             <h1 className="headline-md text-ink">Your Projects</h1>
-            <p className="text-sm text-driftwood mt-1">Open a workspace or create a new project</p>
+            {!loading && projects.length > 0 && (
+              <span className="px-2 py-0.5 rounded-md bg-white/5 border border-white/8 text-[11px] font-mono tabular-nums text-driftwood">
+                {projects.length}
+              </span>
+            )}
           </div>
 
           <div className="flex items-center gap-2.5">
             <button type="button" onClick={() => setShowJoinModal(true)} className="btn-secondary text-xs">
-              <LinkIcon className="w-3.5 h-3.5" />
-              <span>Join with invite →</span>
+              <LinkIcon className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Join with invite</span>
             </button>
 
             <button type="button" onClick={() => setShowCreateModal(true)} className="btn-primary text-xs">
@@ -191,20 +189,20 @@ export function Dashboard({
         ) : projects.length === 0 ? (
           <div className="flex-1 flex flex-col items-center justify-center p-12 glass-panel text-center relative overflow-hidden">
             <div className="w-12 h-12 rounded-xl bg-white/4 border border-white/8 flex items-center justify-center text-ash mb-4">
-              <FolderKanban className="w-5 h-5" strokeWidth={1.5} />
+              <FolderKanban className="w-5 h-5" strokeWidth={1.5} aria-hidden="true" />
             </div>
-            <h2 className="headline-sm text-ink mb-1.5">No Projects Found</h2>
+            <h2 className="headline-sm text-ink mb-1.5">No projects yet</h2>
             <p className="text-[13px] text-driftwood max-w-sm leading-relaxed mb-6">
-              Create a project or join one with an invite link
+              Create a project or join one with an invite link.
             </p>
             <div className="flex flex-wrap items-center justify-center gap-2.5">
               <button type="button" onClick={() => setShowJoinModal(true)} className="btn-secondary text-[13px]">
-                <LinkIcon className="w-3.5 h-3.5" />
+                <LinkIcon className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Join with invite</span>
               </button>
               <button type="button" onClick={() => setShowCreateModal(true)} className="btn-primary text-[13px]">
                 <Plus size={14} />
-                <span>Create Your First Project</span>
+                <span>New Project</span>
               </button>
             </div>
           </div>
@@ -220,7 +218,7 @@ export function Dashboard({
                       type="text"
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
-                      placeholder="Filter projects..."
+                      placeholder="Filter projects…"
                       aria-label="Filter projects"
                       className="input-atelier w-full h-9 pl-9 pr-10 text-[13px] font-sans"
                     />
@@ -368,7 +366,7 @@ export function Dashboard({
                 id="project-name-input"
                 type="text"
                 required
-                placeholder="e.g. api-starter"
+                placeholder="api-starter…"
                 value={newProjectName}
                 onChange={(e) => setNewProjectName(e.target.value)}
                 className="input-atelier w-full"
@@ -382,7 +380,7 @@ export function Dashboard({
               <input
                 id="project-desc-input"
                 type="text"
-                placeholder="Optional description..."
+                placeholder="What this project does…"
                 value={newProjectDesc}
                 onChange={(e) => setNewProjectDesc(e.target.value)}
                 className="input-atelier w-full"
@@ -400,7 +398,7 @@ export function Dashboard({
                       type="button"
                       aria-pressed={isSelected}
                       onClick={() => setSelectedTemplate(tpl.id)}
-                      className={`relative p-3 rounded-lg border cursor-pointer transition text-left inset-glow focus:outline-none focus-visible:ring-2 focus-visible:ring-amber ${
+                      className={`relative p-3 rounded-lg border cursor-pointer transition text-left inset-glow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber ${
                         isSelected
                           ? 'border-amber/80 bg-linen text-ink shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]'
                           : 'border-white/8 bg-white/2.5 text-driftwood hover:bg-white/5'
@@ -433,7 +431,7 @@ export function Dashboard({
                 disabled={creating || !newProjectName.trim()}
                 className="btn-primary text-[13px]"
               >
-                {creating ? 'Creating...' : 'Create Project'}
+                {creating ? 'Creating…' : 'Create Project'}
               </button>
             </div>
           </form>
@@ -466,7 +464,7 @@ export function Dashboard({
                   id="join-token-input"
                   type="text"
                   required
-                  placeholder="Paste token or link (e.g. 5a9b...)"
+                  placeholder="Paste invite token or link…"
                   value={inviteToken}
                   onChange={(e) => {
                     setInviteToken(e.target.value);
@@ -492,7 +490,7 @@ export function Dashboard({
                 Cancel
               </button>
               <button type="submit" disabled={joining || !inviteToken.trim()} className="btn-primary text-[13px] disabled:opacity-50">
-                {joining ? 'Joining...' : 'Join Workspace'}
+                {joining ? 'Joining…' : 'Join Workspace'}
               </button>
             </div>
           </form>

@@ -246,7 +246,7 @@ export function App() {
   }
 
   if (loading || !isClerkLoaded) {
-    return <LoadingState fullscreen label="Loading Obsidian Code..." />;
+    return <LoadingState fullscreen label="Loading Obsidian Code…" />;
   }
 
   if (isSignedIn && syncError && !currentUser) {

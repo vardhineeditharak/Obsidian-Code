@@ -459,8 +459,7 @@ export function FunctionalityShowcase() {
         key={`summary-${activeTab}`}
         className="px-1 animate-[panel-reveal_240ms_cubic-bezier(0.22,1,0.36,1)_both]"
       >
-        <span className="text-eyebrow text-amber">{currentTab.eyebrow}</span>
-        <p className="text-[14px] text-driftwood mt-1 leading-relaxed">{currentTab.summary}</p>
+        <p className="text-[14px] text-driftwood leading-relaxed">{currentTab.summary}</p>
       </div>
 
       {/* Animated Feature Canvas */}

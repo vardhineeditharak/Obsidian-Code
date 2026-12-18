@@ -70,7 +70,7 @@ export function AuthPage({ initialMode = 'login', onBackToHome }: AuthPageProps)
 
       if (result.status === 'complete') {
         await setSignInActive({ session: result.createdSessionId });
-        notify.success('Welcome back to Obsidian Code!');
+        notify.success('Signed in to Obsidian Code');
         sound.checkpointSaved();
       } else {
         setError(`Additional verification required (${result.status})`);
@@ -231,14 +231,12 @@ export function AuthPage({ initialMode = 'login', onBackToHome }: AuthPageProps)
             </div>
           ) : null}
           <div className="text-center mb-6">
-            <div className="inline-flex items-center justify-center w-20 h-20 rounded-2xl bg-white/4 border border-white/8 mb-3">
-              <BrandMark className="w-16 h-16 text-ink" />
-            </div>
+            <BrandMark className="w-16 h-16 text-ink mx-auto mb-3" />
             <h1 className="text-[32px] leading-[1.1] text-ink">
               <BrandWordmark />
             </h1>
             <p className="text-[13px] text-driftwood mt-1">
-              Real-time team code editor
+              Collaborative code editor
             </p>
           </div>
 
@@ -275,13 +273,14 @@ export function AuthPage({ initialMode = 'login', onBackToHome }: AuthPageProps)
                 </label>
                 <input
                   id="verification-code"
+                  name="verificationCode"
                   type="text"
                   inputMode="numeric"
                   autoComplete="one-time-code"
+                  spellCheck={false}
                   required
                   maxLength={6}
-                  autoFocus
-                  placeholder="123456"
+                  placeholder="123456…"
                   value={verificationCode}
                   onChange={(e) => setVerificationCode(e.target.value)}
                   aria-invalid={!!error}
@@ -295,7 +294,7 @@ export function AuthPage({ initialMode = 'login', onBackToHome }: AuthPageProps)
                 disabled={loading || verificationCode.trim().length === 0}
                 className="btn-primary w-full h-10 text-[13.5px] rounded-[9px] disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber cursor-pointer"
               >
-                <span>{loading ? 'Verifying...' : 'Verify & Continue'}</span>
+                <span>{loading ? 'Verifying…' : 'Verify & Continue'}</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
 
@@ -309,7 +308,8 @@ export function AuthPage({ initialMode = 'login', onBackToHome }: AuthPageProps)
                   }}
                   className="btn-ghost px-2 py-1 text-[12.5px]"
                 >
-                  ← Back to Sign Up
+                  <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Back to Sign Up</span>
                 </button>
                 <button
                   type="button"
@@ -318,7 +318,7 @@ export function AuthPage({ initialMode = 'login', onBackToHome }: AuthPageProps)
                   className="text-amber hover:underline flex items-center gap-1 cursor-pointer font-medium disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <RotateCw className={`w-3 h-3 ${resending ? 'animate-spin' : ''}`} />
-                  <span>{resending ? 'Sending...' : 'Resend Code'}</span>
+                  <span>{resending ? 'Sending…' : 'Resend Code'}</span>
                 </button>
               </div>
             </form>
@@ -387,10 +387,11 @@ export function AuthPage({ initialMode = 'login', onBackToHome }: AuthPageProps)
                       <UserIcon className="w-4 h-4 text-ash absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                       <input
                         id="auth-name"
+                        name="name"
                         type="text"
                         required
                         autoComplete="name"
-                        placeholder="Your name"
+                        placeholder="Your name…"
                         value={name}
                         onChange={(e) => setName(e.target.value)}
                         aria-invalid={!!error}
@@ -412,10 +413,12 @@ export function AuthPage({ initialMode = 'login', onBackToHome }: AuthPageProps)
                     <Mail className="w-4 h-4 text-ash absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                     <input
                       id="auth-email"
+                      name="email"
                       type="email"
                       required
                       autoComplete="email"
-                      placeholder="you@example.com"
+                      spellCheck={false}
+                      placeholder="you@example.com…"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       aria-invalid={!!error}
@@ -484,7 +487,15 @@ export function AuthPage({ initialMode = 'login', onBackToHome }: AuthPageProps)
                   disabled={loading}
                   className="btn-primary w-full h-10 text-[13.5px] rounded-[9px] mt-2 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber cursor-pointer"
                 >
-                  <span>{loading ? 'Authenticating...' : isLogin ? 'Sign In' : 'Get Started'}</span>
+                  <span>
+                    {loading
+                      ? isLogin
+                        ? 'Signing in…'
+                        : 'Creating account…'
+                      : isLogin
+                      ? 'Sign In'
+                      : 'Create Account'}
+                  </span>
                   <ArrowRight className="w-4 h-4" />
                 </button>
               </form>

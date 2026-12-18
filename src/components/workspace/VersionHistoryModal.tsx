@@ -206,7 +206,7 @@ export const VersionHistoryModal: React.FC<VersionHistoryModalProps> = ({
           </div>
 
           <div className="flex-1 overflow-y-auto p-2.5 space-y-1.5">
-            {loading && <p className="text-[12px] font-sans text-mist p-4">Loading checkpoints...</p>}
+            {loading && <p className="text-[12px] font-sans text-mist p-4">Loading checkpoints…</p>}
             {!loading && versions.length === 0 && (
               <div className="text-center p-6 text-mist text-[12.5px] font-sans leading-relaxed">
                 No checkpoints yet. Press Ctrl+S or create one.
@@ -219,7 +219,7 @@ export const VersionHistoryModal: React.FC<VersionHistoryModalProps> = ({
                   key={v._id}
                   type="button"
                   onClick={() => setSelectedVersion(v)}
-                  className={`w-full text-left p-3 rounded-xl border transition cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-amber ${
+                  className={`w-full text-left p-3 rounded-xl border transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber ${
                     isSelected
                       ? 'bg-bone border-amber/60 text-ink shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]'
                       : 'bg-transparent border-transparent text-driftwood hover:bg-white/[0.04]'
@@ -270,7 +270,7 @@ export const VersionHistoryModal: React.FC<VersionHistoryModalProps> = ({
                 aria-label="Select file to compare"
                 value={selectedFileId}
                 onChange={(e) => setSelectedFileId(e.target.value)}
-                className="h-7 bg-white/[0.04] text-ink border border-white/[0.1] rounded-md px-2.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber font-sans text-[12px] cursor-pointer max-w-[240px] truncate"
+                className="h-7 bg-white/[0.04] text-ink border border-white/[0.1] rounded-md px-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber font-sans text-[12px] cursor-pointer max-w-[240px] truncate"
               >
                 {files
                   .filter((f) => !f.isFolder)
@@ -307,7 +307,7 @@ export const VersionHistoryModal: React.FC<VersionHistoryModalProps> = ({
                       ? 'Viewers cannot restore checkpoints'
                       : 'Restore this checkpoint to workspace'
                   }
-                  className="btn-primary min-h-0 h-7 px-3 text-[12px] flex items-center gap-1.5 disabled:opacity-40 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-amber"
+                  className="btn-primary min-h-0 h-7 px-3 text-[12px] flex items-center gap-1.5 disabled:opacity-40 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                   <span>{restoring ? 'Restoring…' : 'Restore This Version'}</span>

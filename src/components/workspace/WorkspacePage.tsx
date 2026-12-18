@@ -1438,7 +1438,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
           {
             id: 'note',
             label: 'Optional Notes',
-            placeholder: 'Summary of changes...',
+            placeholder: 'Summary of changes…',
             type: 'textarea',
           },
         ]}
@@ -1463,7 +1463,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
             type="text"
             autoFocus
             aria-label="Filter files by name"
-            placeholder="Search file by name..."
+            placeholder="Search file by name…"
             value={quickOpenFilter}
             onChange={(e) => {
               setQuickOpenFilter(e.target.value);

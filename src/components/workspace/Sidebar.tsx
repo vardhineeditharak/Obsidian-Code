@@ -434,11 +434,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <Search size={12} className="text-ash absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
-            placeholder="Filter files..."
+            placeholder="Filter files…"
             aria-label="Filter files"
             value={filterQuery}
             onChange={(e) => setFilterQuery(e.target.value)}
-            className="w-full h-7 bg-parchment/80 border border-white/[0.08] rounded-[7px] pl-7 pr-6 text-[12px] text-ink placeholder-mist focus:outline-none focus:border-amber focus-visible:ring-1 focus-visible:ring-amber font-sans"
+            className="w-full h-7 bg-parchment/80 border border-white/[0.08] rounded-[7px] pl-7 pr-6 text-[12px] text-ink placeholder-mist focus-visible:outline-none focus-visible:border-amber focus-visible:ring-1 focus-visible:ring-amber font-sans"
           />
           {filterQuery && (
             <button

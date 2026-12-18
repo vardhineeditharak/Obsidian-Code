@@ -198,10 +198,6 @@
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), inset 0 0 0 1px rgba(255, 255, 255, 0.03);
   }
 
-  .inset-glow-strong {
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), inset 0 0 0 1px rgba(255, 255, 255, 0.06);
-  }
-
   .apple-glass-header {
     background-color: color-mix(in srgb, var(--color-parchment) 84%, transparent);
     backdrop-filter: blur(20px) saturate(140%);
@@ -258,10 +254,6 @@
     border: 1px solid rgba(255, 255, 255, 0.11);
     border-radius: 16px;
     box-shadow: 0 32px 64px -16px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  }
-
-  .glow-accent, .glow-purple {
-    box-shadow: none !important;
   }
 
   [data-sonner-toaster][data-sonner-theme='dark'] {
@@ -453,10 +445,6 @@
   letter-spacing: -0.01em;
 }
 
-.font-editorial {
-  font-family: var(--font-cursorgothic);
-}
-
 .text-micro {
   font-size: 11px;
   line-height: 1.35;
@@ -590,31 +578,6 @@
     cursor: not-allowed;
   }
 
-  .btn-forest {
-    background-color: var(--color-amethyst);
-    color: #ffffff;
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    border-radius: 8px;
-    height: 30px;
-    padding: 0 12px;
-    font-size: 12px;
-    font-weight: 500;
-    cursor: pointer;
-    transition: opacity 150ms ease;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-  }
-
-  .btn-forest:hover:not(:disabled) {
-    opacity: 0.92;
-  }
-
-  .btn-forest:disabled {
-    opacity: 0.45;
-    cursor: not-allowed;
-  }
-
   .input-atelier {
     background-color: color-mix(in srgb, var(--color-abyss) 85%, #000000);
     border: 1px solid rgba(255, 255, 255, 0.1);
@@ -633,7 +596,7 @@
     color: var(--color-ash);
   }
 
-  .input-atelier:focus {
+  .input-atelier:focus-visible {
     outline: none;
     border-color: var(--color-lavender);
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-lavender) 24%, transparent);
@@ -700,6 +663,7 @@
   }
 
   .modal-dialog {
+    overscroll-behavior: contain;
     animation: modal-scale-in 210ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
   }
 }
